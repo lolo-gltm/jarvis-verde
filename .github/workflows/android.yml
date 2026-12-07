@@ -1,10 +1,9 @@
-name: JARVIS Verde APK
+name: JARVIS Verde 2.2 OpenRouter APK
 
 on:
   push:
     branches: [main]
     paths:
-      - "JARVIS_VERDE_2_0_FUENTE_MEJORADA.zip"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -13,19 +12,26 @@ permissions:
 
 jobs:
   build:
+    name: Build JARVIS Verde 2.2 OpenRouter
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout
+      - name: Checkout workflow repository
         uses: actions/checkout@v4
 
-      - name: Unpack Android source
+      - name: Download exact JARVIS 2.2 source bundle
         run: |
-          test -f JARVIS_VERDE_2_0_FUENTE_MEJORADA.zip
-          mkdir -p /tmp/jarvis-source
-          unzip -q JARVIS_VERDE_2_0_FUENTE_MEJORADA.zip -d /tmp/jarvis-source
-          test -d /tmp/jarvis-source/JARVIS_VERDE_2_0_FUENTE_MEJORADA
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://500e5721-653e-4457-aaa6-7e5cf52b92af.sandbox.floot.app/_cdn/static/a5fb53df-9c41-43f8-8d79-dc0cbb4ef325-JARVIS_VERDE_2_2_GITHUB_BUILD.zip" \
+            --output JARVIS_VERDE_2_2_GITHUB_BUILD.zip
+          unzip -q JARVIS_VERDE_2_2_GITHUB_BUILD.zip -d /tmp/jarvis-source
+          test -f /tmp/jarvis-source/JARVIS_VERDE_2_0_FUENTE_MEJORADA/app/build.gradle.kts
           cp -a /tmp/jarvis-source/JARVIS_VERDE_2_0_FUENTE_MEJORADA/. .
+
+      - name: Verify requested version
+        run: |
+          grep -q 'versionName = "2.2.0-openrouter"' app/build.gradle.kts
+          grep -q 'OpenRouter' app/src/main/java/com/jarvisverde/app/ai/OpenRouterClient.kt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -33,7 +39,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.11.1"
@@ -46,23 +52,31 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Run project checks
+      - name: Set up Python and browser test dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Chromium browser tests
+        run: |
+          python -m pip install --upgrade pip playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run source, native-contract, core and browser checks
         run: |
           python3 tests/native_contract_test.py
           node tests/core.test.cjs
           node tests/static.test.cjs
           node tests/sw.test.cjs
-          python3 -m pip install playwright
-          python3 -m playwright install --with-deps chromium
           python3 tests/app.browser.test.py
 
-      - name: Test and build APK
+      - name: Run JVM tests and assemble debug APK
         run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Upload installable APK
+      - name: Upload JARVIS 2.2 APK
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-VERDE-APK
+          name: JARVIS-VERDE-2.2-OPENROUTER-DEBUG
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
