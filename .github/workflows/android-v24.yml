@@ -1,0 +1,87 @@
+name: JARVIS Verde 2.4 OpenRouter APK Builder
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-v24.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Compile JARVIS Verde 2.4 OpenRouter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and verify JARVIS 2.4 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://500e5721-653e-4457-aaa6-7e5cf52b92af.sandbox.floot.app/_cdn/static/1c7c868e-1ff7-4cbf-b866-4a3fed441063-JARVIS_VERDE_2_4_OPENROUTER_FUENTE.zip" \
+            -o /tmp/JARVIS_VERDE_2_4_OPENROUTER_FUENTE.zip
+          echo "2de6b2a194e8d4ab8ef40ebe5f26f28e33c6453908a482b5125ea7009e10e633  /tmp/JARVIS_VERDE_2_4_OPENROUTER_FUENTE.zip" | sha256sum -c -
+          mkdir -p /tmp/jarvis-source
+          unzip -q /tmp/JARVIS_VERDE_2_4_OPENROUTER_FUENTE.zip -d /tmp/jarvis-source
+          test -f /tmp/jarvis-source/JARVIS_VERDE_2_4_OPENROUTER/app/build.gradle.kts
+          cp -a /tmp/jarvis-source/JARVIS_VERDE_2_4_OPENROUTER/. .
+          grep -F 'versionName = "2.4.0-openrouter"' app/build.gradle.kts
+          test -s app/src/main/java/com/jarvisverde/app/ai/OpenRouterClient.kt
+          test -s app/src/main/java/com/jarvisverde/app/assistant/JarvisInteractionService.kt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Run source regression checks
+        run: |
+          python3 tests/native_contract_test.py
+          node tests/core.test.cjs
+          node tests/static.test.cjs
+          node tests/sw.test.cjs
+
+      - name: Run Android unit tests and assemble APK
+        run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Verify APK identity and output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+          if command -v apkanalyzer >/dev/null 2>&1; then
+            apkanalyzer manifest application-id "$APK"
+            apkanalyzer manifest version-name "$APK"
+            apkanalyzer manifest version-code "$APK"
+          fi
+
+      - name: Upload JARVIS Verde 2.4 debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-VERDE-2.4-OPENROUTER-DEBUG-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
