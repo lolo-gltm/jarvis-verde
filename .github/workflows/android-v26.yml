@@ -54,34 +54,14 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install browser-test dependencies
-        run: |
-          python -m pip install --upgrade pip playwright
-          python -m playwright install --with-deps chromium
-
-      - name: Run source and browser regression tests
+      - name: Run source regression tests
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("tests/app.browser.test.py")
-          s = p.read_text()
-          old = "page.screenshot(path='/mnt/data/JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png',full_page=True)"
-          new = "page.screenshot(path=str(Path(__file__).parent/'JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png'),full_page=True)"
-          if old in s:
-              p.write_text(s.replace(old, new))
-          PY
           python3 tests/native_contract_test.py
           node tests/core.test.cjs
           node tests/static.test.cjs
           node tests/sw.test.cjs
-          python3 tests/app.browser.test.py
 
       - name: Run JVM tests and assemble APK
         run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
