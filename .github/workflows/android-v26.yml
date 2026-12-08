@@ -66,6 +66,7 @@ jobs:
 
       - name: Run source and browser regression tests
         run: |
+          mkdir -p /mnt/data
           python3 tests/native_contract_test.py
           node tests/core.test.cjs
           node tests/static.test.cjs
