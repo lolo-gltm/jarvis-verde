@@ -65,8 +65,18 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run source and browser regression tests
+        shell: bash
         run: |
-          mkdir -p /mnt/data
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("tests/app.browser.test.py")
+          s = p.read_text()
+          old = "page.screenshot(path='/mnt/data/JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png',full_page=True)"
+          new = "page.screenshot(path=str(Path(__file__).parent/'JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png'),full_page=True)"
+          if old not in s:
+              raise SystemExit("No se encontró el destino de captura que había que ajustar")
+          p.write_text(s.replace(old, new))
+          PY
           python3 tests/native_contract_test.py
           node tests/core.test.cjs
           node tests/static.test.cjs
