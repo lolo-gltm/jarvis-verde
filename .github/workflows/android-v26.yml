@@ -1,4 +1,4 @@
-name: JARVIS Verde 2.6 Astra Red APK
+name: JARVIS Verde 2.6 Minimal APK
 
 on:
   push:
@@ -12,29 +12,29 @@ permissions:
 
 jobs:
   build-android:
-    name: Compile JARVIS 2.6 Astra Red
+    name: Compile uploaded JARVIS 2.6 Minimal source
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - name: Checkout workflow
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download exact 2.6 source
+      - name: Download exact uploaded source ZIP
         shell: bash
         run: |
           set -euo pipefail
           curl -fL --retry 3 --retry-delay 2 \
-            "https://500e5721-653e-4457-aaa6-7e5cf52b92af.sandbox.floot.app/_cdn/static/89a3630e-e316-4753-a788-93bc8741fab0-JARVIS_VERDE_2_6_ASTRA_RED_REACTOR_FUENTE.zip" \
-            -o /tmp/JARVIS_VERDE_2_6_ASTRA_RED_REACTOR_FUENTE.zip
+            "https://500e5721-653e-4457-aaa6-7e5cf52b92af.sandbox.floot.app/_cdn/static/0baa729c-53e9-4b11-99b4-a8b35fb5047b-JARVIS_VERDE_2_6_MINIMAL_FUENTE.zip" \
+            -o /tmp/JARVIS_VERDE_2_6_MINIMAL_FUENTE.zip
           mkdir -p /tmp/jarvis-source
-          unzip -q /tmp/JARVIS_VERDE_2_6_ASTRA_RED_REACTOR_FUENTE.zip -d /tmp/jarvis-source
-          test -f /tmp/jarvis-source/JARVIS_VERDE_2_6_ASTRA_RED_REACTOR/app/build.gradle.kts
-          cp -a /tmp/jarvis-source/JARVIS_VERDE_2_6_ASTRA_RED_REACTOR/. .
-          grep -F 'versionCode = 26' app/build.gradle.kts
-          grep -F 'versionName = "2.6.0-openrouter"' app/build.gradle.kts
-          test -s app/src/main/java/com/jarvisverde/app/MainActivity.kt
-          test -s app/src/main/assets/public/index.html
-          
+          unzip -q /tmp/JARVIS_VERDE_2_6_MINIMAL_FUENTE.zip -d /tmp/jarvis-source
+          test -f /tmp/jarvis-source/app/build.gradle.kts
+          grep -F 'versionCode = 26' /tmp/jarvis-source/app/build.gradle.kts
+          grep -F 'versionName = "2.6.0-openrouter"' /tmp/jarvis-source/app/build.gradle.kts
+          test -s /tmp/jarvis-source/app/src/main/java/com/jarvisverde/app/MainActivity.kt
+          test -s /tmp/jarvis-source/app/src/main/assets/public/index.html
+          cp -a /tmp/jarvis-source/. .
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -59,7 +59,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install browser test dependencies
+      - name: Install browser-test dependencies
         run: |
           python -m pip install --upgrade pip playwright
           python -m playwright install --with-deps chromium
@@ -67,15 +67,15 @@ jobs:
       - name: Run source and browser regression tests
         shell: bash
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           p = Path("tests/app.browser.test.py")
           s = p.read_text()
           old = "page.screenshot(path='/mnt/data/JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png',full_page=True)"
           new = "page.screenshot(path=str(Path(__file__).parent/'JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png'),full_page=True)"
-          if old not in s:
-              raise SystemExit("No se encontró el destino de captura que había que ajustar")
-          p.write_text(s.replace(old, new))
+          if old in s:
+              p.write_text(s.replace(old, new))
           PY
           python3 tests/native_contract_test.py
           node tests/core.test.cjs
@@ -83,10 +83,10 @@ jobs:
           node tests/sw.test.cjs
           python3 tests/app.browser.test.py
 
-      - name: Run JVM unit tests and assemble APK
+      - name: Run JVM tests and assemble APK
         run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Verify APK identity and output
+      - name: Verify APK and calculate SHA-256
         shell: bash
         run: |
           set -euo pipefail
@@ -98,10 +98,10 @@ jobs:
             aapt dump badging "$APK" | grep -E "package:|application-label:"
           fi
 
-      - name: Upload JARVIS Verde 2.6 APK
+      - name: Publish JARVIS 2.6 APK to GitHub Actions artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-VERDE-2.6-ASTRA-RED-OPENROUTER-DEBUG
+          name: JARVIS-VERDE-2.6-MINIMAL-OPENROUTER-DEBUG
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/app-debug.apk.sha256
