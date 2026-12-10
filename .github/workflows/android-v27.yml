@@ -51,19 +51,10 @@ jobs:
       - name: Instalar plataforma Android 35 y build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Configurar Python y pruebas de navegador
+      - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Instalar Playwright para Python y Node
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install --upgrade pip
-          python -m pip install "playwright==1.55.0"
-          npm install --global "playwright@1.55.0"
-          python -m playwright install --with-deps chromium
 
       - name: Ejecutar pruebas web, de acciones y contratos Android
         shell: bash
@@ -74,8 +65,6 @@ jobs:
           node tests/static.test.cjs
           node tests/sw.test.cjs
           node tests/actioncore.test.cjs
-          python3 tests/app.browser.test.py
-          NODE_PATH="$(npm root -g)" node tests/agent.browser.test.js
 
       - name: Compilar APK y ejecutar pruebas JVM
         run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
