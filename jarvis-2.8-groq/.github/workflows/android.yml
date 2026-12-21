@@ -1,0 +1,65 @@
+name: JARVIS Verde 2.7.1 Seguridad reforzada
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile reconstructed Android project
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Python for browser tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Chromium browser tests
+        run: |
+          python -m pip install --upgrade pip playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Install Node Playwright for agent approval tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+
+      - name: Validate source, security contracts and browser journeys
+        run: bash tests/run-suite-once.sh
+
+      - name: Run JVM tests and assemble debug APK
+        run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-VERDE-2.7.1-SEGURIDAD-REFORZADA-DEBUG
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

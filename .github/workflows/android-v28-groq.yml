@@ -1,0 +1,80 @@
+name: JARVIS Verde 2.8 — APK con Groq
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "jarvis-2.8-groq/**"
+      - ".github/workflows/android-v28-groq.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Compilar JARVIS Verde 2.8 (Groq)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: jarvis-2.8-groq
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Configurar Android SDK 35
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Instalar plataforma Android 35 y build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar pruebas web, de acciones y contratos Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/native_contract_test.py
+          node tests/core.test.cjs
+          node tests/static.test.cjs
+          node tests/sw.test.cjs
+          node tests/actioncore.test.cjs
+
+      - name: Compilar APK y ejecutar pruebas JVM
+        run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Verificar APK y generar SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
+
+      - name: Publicar APK de JARVIS Verde 2.8 Groq
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-VERDE-2.8-GROQ-DEBUG
+          path: |
+            jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk
+            jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 30

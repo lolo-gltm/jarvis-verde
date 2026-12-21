@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03070d">
+<meta name="description" content="JARVIS, asistente personal con Groq, voz, memoria, tareas priorizadas, resumen diario privado, Pomodoro y herramientas nativas Android.">
+<title>JARVIS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/jarvis-192.png">
+<style>
+/* ============ JARVIS ASTRA · interfaz orbital azul ============ */
+:root{
+  color-scheme:dark;
+  --bg:#02050d;
+  --g1:#42baff;          /* verde principal */
+  --g2:#167be8;
+  --teal:#55d6ff;
+  --vio:#9a82ff;
+  --ink:#eef8ff;
+  --muted:#83a9c9;
+  --panel:rgba(4,14,30,.74);
+  --panel-solid:#06142a;
+  --line:rgba(58,173,255,.2);
+  --line-strong:rgba(58,173,255,.45);
+  --safe-t:env(safe-area-inset-top);
+  --safe-b:env(safe-area-inset-bottom);
+  --cond:"Roboto Condensed","sans-serif-condensed","Arial Narrow","Helvetica Neue Condensed",Impact,system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100dvh;overflow:hidden;
+  background:
+   radial-gradient(ellipse 80% 55% at 50% 40%,rgba(10,75,150,.55) 0%,rgba(4,30,80,.45) 38%,transparent 70%),
+   radial-gradient(ellipse 60% 40% at 8% 62%,rgba(255,160,60,.07),transparent 70%),
+   linear-gradient(180deg,#030916 0%,#07152a 46%,#02050d 100%)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(0,0,0,.62) 100%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+a{color:inherit}
+
+/* ---------- estructura ---------- */
+.shell{position:relative;z-index:1;width:min(100%,560px);height:100dvh;margin:auto;display:flex;flex-direction:column;padding:calc(10px + var(--safe-t)) 14px 0}
+.view{display:none;flex:1;min-height:0;min-width:0}
+.view.active{display:flex;flex-direction:column}
+
+/* ---------- barra superior ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--g1);border:1px solid var(--line-strong);background:radial-gradient(circle at 35% 30%,rgba(58,173,255,.28),rgba(2,12,28,.9));box-shadow:0 0 18px rgba(58,173,255,.28),inset 0 0 10px rgba(58,173,255,.18)}
+.brand-name{font-family:var(--cond);font-weight:800;font-size:16px;letter-spacing:.12em;line-height:1}
+.brand-sub{display:none;font-size:7.5px;letter-spacing:.24em;color:var(--muted);margin-top:3px;white-space:nowrap}
+.top-tools{display:flex;align-items:center;gap:6px}
+.clock-card{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(4,18,38,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.clock-icon svg{width:14px;height:14px;fill:none;stroke:var(--g1);stroke-width:1.7;stroke-linecap:round;display:block}
+.clock-copy{display:flex;flex-direction:column;line-height:1.05}
+.clock-copy b,.clock-copy small{white-space:nowrap}.clock-copy b{font-size:12px;font-weight:700;letter-spacing:.04em}
+.clock-copy small{font-size:7.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.float-trigger{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(4,18,38,.6);color:var(--g1)}
+.float-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:7.5px;font-weight:700;letter-spacing:.08em;color:#c8ebff;padding:7px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(4,18,38,.6);white-space:nowrap}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--g1);box-shadow:0 0 10px var(--g1);animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* ---------- escenario principal ---------- */
+.home{position:relative;align-items:center;text-align:center}
+.stage{position:absolute;left:-14px;right:-14px;top:-54px;bottom:0;overflow:hidden;cursor:pointer;touch-action:manipulation}
+#orbCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* subtítulo central (estilo reel) */
+.readout-wrap{position:absolute;left:50%;top:41%;width:min(80%,420px);transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.readout-wrap:before{content:"";position:absolute;inset:-34% -22%;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,rgba(0,12,9,.62) 0%,rgba(0,12,9,.32) 45%,transparent 72%);filter:blur(6px)}
+#orbReadout{font-weight:800;font-size:clamp(19px,5.6vw,27px);line-height:1.2;letter-spacing:-.012em;color:#fff;white-space:pre-line;text-wrap:balance;
+  paint-order:stroke fill;-webkit-text-stroke:5px rgba(0,8,6,.88);text-shadow:0 3px 18px rgba(0,0,0,.6);animation:txtIn .45s ease both}
+@keyframes txtIn{from{opacity:.0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+#listenLabel{display:block;margin-top:14px;font-size:9px;font-weight:700;letter-spacing:.34em;color:rgba(190,255,225,.78);text-transform:uppercase;max-height:3.4em;overflow:hidden}
+.listening #listenLabel{color:var(--g1)}
+
+/* titular bold + contorno */
+.headline{position:absolute;left:0;right:0;bottom:calc(112px + var(--safe-b));z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;padding:0 18px}
+.headline .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .32em;font-family:var(--cond);font-weight:800;text-transform:uppercase;line-height:.98;font-size:clamp(34px,10.6vw,54px);letter-spacing:.005em}
+.hl-solid{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 26px rgba(58,173,255,.25)}
+.hello{margin:0;font:inherit;color:transparent;-webkit-text-stroke:1.5px rgba(235,255,247,.92);text-shadow:0 0 22px rgba(58,173,255,.3)}
+.lead{margin:8px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted);max-width:30ch}
+
+/* ---------- dock inferior (cristal) ---------- */
+.dock{position:absolute;left:0;right:0;bottom:calc(14px + var(--safe-b));z-index:6;display:flex;align-items:center;gap:10px;padding:8px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(2,12,28,.58);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 14px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+.dock-btn{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:rgba(8,30,58,.65);color:#d5edff;transition:transform .15s,background .2s}
+.dock-btn:active{transform:scale(.92)}
+.dock-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dock-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;display:grid;place-items:center;font-size:9px;font-weight:800;color:#031426;background:var(--g1);box-shadow:0 0 12px rgba(58,173,255,.6)}
+.mic-button{flex:1;min-width:0;height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.2em;color:#031426;background:linear-gradient(135deg,#8bd6ff 0%,#35aaff 55%,#1476dc 100%);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 6px 26px rgba(58,173,255,.38);position:relative;overflow:hidden;transition:transform .15s,box-shadow .3s}
+.mic-button:active{transform:scale(.97)}
+.mic-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 20px}
+.mic-button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mic-button:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:sheen 4.6s ease-in-out infinite}
+@keyframes sheen{55%,100%{transform:translateX(120%)}}
+.mic-button.listening{background:linear-gradient(135deg,#ffffff,#b9ffe3);box-shadow:0 0 0 3px rgba(58,173,255,.35),0 0 38px rgba(58,173,255,.8);animation:micPulse 1.1s ease-in-out infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 9px rgba(58,173,255,.08),0 0 52px rgba(58,173,255,.9)}}
+.mic-button.listening span:after{content:""}
+
+/* ---------- panel deslizable ---------- */
+.sheet-backdrop{position:fixed;inset:0;z-index:20;background:rgba(0,6,4,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet-backdrop.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:21;left:50%;bottom:0;width:min(100%,560px);max-height:78dvh;transform:translate(-50%,105%);transition:transform .36s cubic-bezier(.2,.8,.2,1);border-radius:26px 26px 0 0;border:1px solid var(--line);border-bottom:0;background:linear-gradient(180deg,rgba(5,20,45,.97),rgba(2,10,24,.99));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:10px 16px calc(18px + var(--safe-b));overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+.sheet.show{transform:translate(-50%,0)}
+.sheet-grab{width:44px;height:4px;border-radius:2px;background:rgba(190,255,225,.28);margin:2px auto 14px}
+.sheet-title{display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:800;letter-spacing:.28em;color:var(--muted);margin:16px 2px 9px}
+.sheet-title:first-of-type{margin-top:0}
+.launcher{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.launch-tile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 4px 11px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(14,64,50,.55),rgba(3,22,17,.7));transition:transform .15s,border-color .2s}
+.launch-tile:active{transform:scale(.95);border-color:var(--line-strong)}
+.launch-icon svg{width:23px;height:23px;fill:none;stroke:var(--g1);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.launch-tile b{font-size:10.5px;font-weight:600;color:#e1f4ff}
+.quick-row{display:flex;gap:9px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.12em;border:1px solid var(--line);background:rgba(8,30,58,.6);color:#e1f4ff}
+.pill.active,.wake-chip.active{border-color:var(--g1);color:var(--g1);box-shadow:0 0 18px rgba(58,173,255,.2)}
+.status-chip{font-size:9px;letter-spacing:.14em;color:var(--muted)}
+.status-chip strong{color:var(--g1)}
+.voice-line{font-size:9px;letter-spacing:.16em;color:var(--muted);margin:2px 2px 0}
+.voice-line strong{color:var(--g1)}
+
+.pending{position:absolute;left:0;right:0;bottom:calc(76px + var(--safe-b));z-index:8;padding:0 6px}
+.pending[hidden]{display:none}
+.action-card{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--line-strong);background:rgba(2,22,17,.92);backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.action-card b{font-size:12px;color:var(--g1)}
+.action-card p{margin:3px 0 0;font-size:10.5px;color:var(--muted);line-height:1.4}
+.action-card a,.action-card button{display:inline-block;padding:9px 14px;border-radius:999px;font-size:11px;font-weight:800;text-decoration:none;border:1px solid var(--line);color:#e1f4ff;background:rgba(8,30,58,.7)}
+.action-card a{background:var(--g1);color:#031426;border-color:transparent}
+
+.chat-log{display:flex;flex-direction:column;gap:9px;max-height:30dvh;overflow-y:auto;padding:2px}
+.message{display:flex;gap:8px;align-items:flex-end}
+.message.user{flex-direction:row-reverse}
+.avatar{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--g1);border:1px solid var(--line);background:rgba(8,30,58,.8)}
+.message.user .avatar{color:#fff}
+.bubble{max-width:82%;padding:9px 12px;border-radius:16px 16px 16px 5px;border:1px solid var(--line);background:rgba(10,48,38,.55);font-size:12px;line-height:1.45;text-align:left;color:#e6fff6}
+.message.user .bubble{border-radius:16px 16px 5px 16px;background:rgba(58,173,255,.13);border-color:rgba(58,173,255,.3)}
+.msg-time{display:block;margin-top:4px;font-size:8.5px;color:var(--muted)}
+
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9px;letter-spacing:.2em;color:var(--muted);margin-bottom:8px}
+.card-head strong{color:var(--g1)}
+.timer{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:rgba(8,30,58,.6);border:1px solid var(--line);margin-bottom:7px}
+.timer b{font-size:12px}.timer small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
+.timer time{font-family:var(--cond);font-size:22px;font-weight:700;color:var(--g1);margin-right:8px;letter-spacing:.04em}
+.mini-btn{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);color:#e1f4ff;background:rgba(8,30,58,.7)}
+.side-action{width:100%;margin-top:4px;padding:10px;border-radius:13px;border:1px dashed var(--line-strong);color:var(--g1);font-size:11px;font-weight:700;background:transparent}
+
+/* ---------- vistas secundarias ---------- */
+.back-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.back-btn{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(8,30,58,.65);font-size:10px;font-weight:700;letter-spacing:.12em;color:#e1f4ff}
+.section-head{margin:20px 2px 14px}
+.eyebrow{font-size:9px;font-weight:800;letter-spacing:.3em;color:var(--g1)}
+.section-head h1{margin:6px 0 4px;font-family:var(--cond);font-size:44px;line-height:1;font-weight:800;text-transform:uppercase;color:#fff;letter-spacing:.01em}
+.section-head p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.view-scroll{overflow-y:auto;padding-bottom:calc(24px + var(--safe-b));min-height:0;flex:1}
+#view-memory,#view-actions{overflow-y:auto;padding-bottom:calc(24px + var(--safe-b))}
+.memory-add{display:flex;gap:8px;margin-bottom:9px}
+.field{flex:none;min-width:0;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(4,18,38,.7);color:var(--ink);outline:none;font-size:13px;margin-bottom:10px}
+.memory-add .field{margin:0;flex:1}
+.field:focus,.setup-input:focus,.setup-select:focus{border-color:var(--g1);box-shadow:0 0 0 3px rgba(58,173,255,.12)}
+.primary{padding:0 18px;border-radius:14px;font-weight:800;font-size:12px;color:#031426;background:linear-gradient(135deg,#8bd6ff,#238fe8)}
+.memory-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.memory-filters .filter{flex:0 0 auto;padding:8px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;background:rgba(4,14,30,.65)}
+.memory-filters .filter.active,.memory-filters .filter[aria-pressed="true"]{color:#06172d;border-color:var(--g1);background:var(--g1);font-weight:800;box-shadow:0 0 14px rgba(58,173,255,.2)}
+.message-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.message-tools button{padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:9px}
+.message-tools button:active{background:rgba(58,173,255,.15)}
+.message.error .bubble{border-color:rgba(255,145,110,.5)}
+.toast{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.toast.actionable{pointer-events:auto}
+.toast-action{flex:0 0 auto;padding:7px 10px;border-radius:999px;background:var(--g1);color:#031426;font-size:10px;font-weight:900;pointer-events:auto}
+html.large-text{font-size:112.5%}
+html.large-text .small-note,html.large-text .lead,html.large-text .notice,html.large-text .message-tools button{font-size:calc(1em + 1px)}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+.memory-list{display:flex;flex-direction:column;gap:8px}
+.memory-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(8,30,58,.55);border:1px solid var(--line);font-size:12.5px;line-height:1.4;text-align:left}
+.memory-row button{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:1px solid var(--line);color:var(--muted)}
+.empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(14,64,50,.5),rgba(3,22,17,.7))}
+.action-tile .ico svg{width:24px;height:24px;fill:none;stroke:var(--g1);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block;margin-bottom:6px}
+.action-tile strong{font-size:13px}.action-tile small{font-size:10.5px;color:var(--muted)}
+.notice{margin-top:14px;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(4,18,38,.6);font-size:10.5px;line-height:1.5;color:var(--muted)}
+
+/* ---------- mini JARVIS flotante ---------- */
+.mini-floating{position:fixed;z-index:30;right:16px;bottom:calc(96px + var(--safe-b));display:flex;flex-direction:column;align-items:center;gap:5px;touch-action:none}
+.mini-floating[hidden]{display:none}
+.mini-floating button{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(190,255,225,.7);background:radial-gradient(circle at 38% 30%,#d9f1ff 0%,#2fe9a1 34%,#0a5ba9 74%,#041b35);box-shadow:0 0 26px rgba(58,173,255,.55),inset 0 0 16px rgba(255,255,255,.25)}
+.mini-floating button small{position:absolute;font-size:8px;font-weight:900;color:#031426}
+.mini-core{display:none}
+.mini-hint{font-size:7px;letter-spacing:.14em;color:var(--muted);text-align:center;max-width:90px}
+
+/* ---------- configuración inicial ---------- */
+.setup-overlay{position:fixed;z-index:100;inset:0;display:none;align-items:center;justify-content:center;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));background:radial-gradient(ellipse at 50% 20%,rgba(20,140,100,.28),transparent 55%),rgba(1,8,6,.97);overflow-y:auto}
+.setup-overlay.show{display:flex}
+.setup-card{width:min(100%,460px);max-height:100%;overflow-y:auto;padding:22px 20px;border-radius:26px;border:1px solid var(--line-strong);background:linear-gradient(160deg,rgba(6,36,28,.98),rgba(2,14,11,.99));box-shadow:0 28px 100px rgba(0,0,0,.75),0 0 60px rgba(58,173,255,.08)}
+.setup-brand{display:flex;align-items:center;gap:11px}
+.setup-brand small{font-size:8px;letter-spacing:.2em;color:var(--muted)}
+.setup-progress{display:flex;gap:6px;margin:18px 0 6px}
+.setup-progress span{flex:1;height:3px;border-radius:2px;background:rgba(190,255,225,.14);transition:background .3s}
+.setup-progress span.on{background:var(--g1);box-shadow:0 0 10px rgba(58,173,255,.6)}
+.setup-step{display:none}
+.setup-step.active{display:block;animation:stepIn .28s ease}
+@keyframes stepIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.setup-kicker{margin-top:14px;font-size:9px;font-weight:800;letter-spacing:.28em;color:var(--g1)}
+.setup-step h1{font-family:var(--cond);font-size:34px;line-height:1.02;font-weight:800;text-transform:uppercase;color:#fff;margin:8px 0}
+.setup-step p{font-size:12px;line-height:1.55;color:var(--muted);margin:0 0 16px}
+.setup-label{display:block;margin:14px 0 6px;font-size:9px;font-weight:800;letter-spacing:.2em;color:#9fcdf3}
+.setup-input,.setup-select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(2,12,28,.85);color:var(--ink);outline:none;font-size:14px}
+.setup-check{display:flex;align-items:flex-start;gap:10px;margin:9px 0;font-size:12px;line-height:1.4;color:#e1f4ff}
+.setup-check input{accent-color:var(--g1);width:18px;height:18px;margin-top:1px;flex:0 0 18px}
+.setup-note{display:flex;gap:9px;margin-top:14px;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(58,173,255,.06);font-size:10.5px;line-height:1.5;color:#b8dfff}
+.tick{color:var(--g1)}
+.setup-link{display:inline-block;margin-top:12px;font-size:11px;color:var(--g1);text-decoration:none}
+.small-note{font-size:10.5px;line-height:1.5;color:var(--muted)}
+.setup-summary{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(2,12,28,.8);font-size:12px;line-height:1.9;color:#e1f4ff}
+.setup-summary b{color:var(--g1)}
+.setup-steps-actions{display:flex;justify-content:space-between;gap:9px;margin-top:22px}
+.setup-next,.setup-back{padding:13px 22px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.08em}
+.setup-next{margin-left:auto;color:#031426;background:linear-gradient(135deg,#8bd6ff,#238fe8);box-shadow:0 6px 24px rgba(58,173,255,.3)}
+.setup-back{border:1px solid var(--line);color:#e1f4ff}
+.setup-back[hidden]{display:none}
+
+/* ---------- avisos y splash ---------- */
+.toast{pointer-events:none;position:fixed;z-index:150;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%);max-width:88vw;padding:12px 16px;border-radius:16px;background:rgba(2,22,17,.96);border:1px solid var(--line-strong);color:var(--ink);font-size:12px;line-height:1.4;box-shadow:0 10px 35px #000b;animation:txtIn .3s ease both}
+#brandSplash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 48%,rgba(20,150,105,.26),transparent 52%),#02050d;opacity:1;visibility:visible;transition:opacity .58s ease,visibility .58s ease}
+#brandSplash span{display:block;color:#dfffee;font-size:clamp(13px,3.8vw,17px);font-weight:500;letter-spacing:.34em;text-transform:lowercase;text-align:center;text-shadow:0 0 14px rgba(58,173,255,.55),0 0 34px rgba(30,130,235,.3);animation:brandPulse 1.5s ease-in-out infinite alternate}
+#brandSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes brandPulse{from{opacity:.7}to{opacity:1;text-shadow:0 0 18px rgba(58,173,255,.8),0 0 40px rgba(30,130,235,.4)}}
+
+#view-settings,#view-tasks{overflow-y:auto;padding-bottom:calc(24px + var(--safe-b))}
+
+/* ---------- panel profesional ---------- */
+#view-dashboard{overflow-y:auto;padding-bottom:calc(24px + var(--safe-b))}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.metric-card{position:relative;min-height:112px;padding:13px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(12,56,44,.72),rgba(2,17,13,.86));overflow:hidden}
+.metric-card:after{content:"";position:absolute;inset:auto -20% -40% auto;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(58,173,255,.16),transparent 66%)}
+.metric-kicker{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:8px;font-weight:800;letter-spacing:.22em;color:var(--muted)}
+.metric-value{display:block;margin-top:12px;font-family:var(--cond);font-size:24px;line-height:1;color:#fff;letter-spacing:.02em}
+.metric-sub{display:block;margin-top:6px;font-size:9.5px;line-height:1.4;color:var(--muted)}
+.metric-dot{width:8px;height:8px;border-radius:50%;background:#ffb35c;box-shadow:0 0 12px rgba(255,179,92,.6)}
+.metric-card.good .metric-dot{background:var(--g1);box-shadow:0 0 12px rgba(58,173,255,.7)}
+.metric-card.bad .metric-dot{background:#ff6b81;box-shadow:0 0 12px rgba(255,107,129,.65)}
+.metric-card.warn .metric-dot{background:#ffd166;box-shadow:0 0 12px rgba(255,209,102,.62)}
+.tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tool-btn{min-height:58px;padding:12px;border-radius:17px;border:1px solid var(--line);background:rgba(8,30,58,.55);text-align:left;color:#e1f4ff;font-size:11px;line-height:1.35}
+.tool-btn strong{display:block;margin-bottom:3px;font-size:12px;color:var(--g1);letter-spacing:.04em}
+.tool-btn:active{transform:scale(.98)}
+.backup-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.backup-row .pill{flex:1;justify-content:center;min-width:132px}
+.pill.danger{border-color:rgba(255,107,129,.35);color:#ffd7de;background:rgba(70,10,22,.38)}
+.command-composer{display:flex;gap:8px;margin:0 0 12px}
+.command-composer .field{flex:1;margin:0}
+.command-hint{margin:-4px 2px 10px;font-size:9.5px;line-height:1.45;color:var(--muted)}
+.command-hint strong{color:var(--g1)}
+.status-lines{display:grid;gap:8px;margin-top:10px}
+.status-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:13px;border:1px solid var(--line);background:rgba(8,30,58,.48);font-size:11px;color:#e1f4ff}
+.status-line span{color:var(--muted)}
+.status-line b{font-weight:800;color:var(--g1);text-align:right}
+.file-import{display:none}
+
+@media(max-width:460px){.clock-icon,.clock-copy small{display:none}.clock-card{padding:6px 10px}}
+@media(max-width:380px){.clock-copy small{display:none}.brand-sub{display:none}.status{padding:6px 8px;font-size:7px}.mic-button{letter-spacing:.12em;font-size:10px}}
+@media(max-height:640px){.headline .row{font-size:32px}.lead{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* ---------- revisión privada de captura de pantalla ---------- */
+.screen-review-overlay{position:fixed;inset:0;z-index:960;display:none;place-items:center;padding:20px;background:rgba(0,5,4,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.screen-review-overlay.show{display:grid}
+.screen-review-card{width:min(100%,520px);max-height:92dvh;overflow:auto;padding:18px;border-radius:24px;border:1px solid var(--line-strong);background:linear-gradient(165deg,rgba(5,25,54,.99),rgba(2,9,22,.99));box-shadow:0 24px 80px #000c}
+.screen-review-kicker{font-size:9px;font-weight:800;letter-spacing:.24em;color:var(--g1)}
+.screen-review-card h2{margin:7px 0 8px;font-family:var(--cond);font-size:28px;line-height:1.05;color:#fff;text-transform:uppercase}
+.screen-review-card p{margin:0 0 12px;font-size:11px;line-height:1.5;color:var(--muted)}
+.screen-review-image-wrap{display:grid;place-items:center;min-height:130px;max-height:42dvh;overflow:auto;border-radius:15px;border:1px solid var(--line);background:#02050d}
+.screen-review-image{display:block;width:100%;max-height:42dvh;object-fit:contain}
+.screen-review-warning{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,195,92,.28);background:rgba(255,174,56,.07);color:#ffe0a8;font-size:10px;line-height:1.45}
+.screen-review-actions{display:flex;gap:9px;margin-top:14px}
+.screen-review-actions button{flex:1;min-height:44px;padding:10px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.05em}
+.screen-review-cancel{border:1px solid var(--line);color:#e1f4ff;background:rgba(8,30,58,.65)}
+.screen-review-send{color:#031426;background:linear-gradient(135deg,#8bd6ff,#238fe8);box-shadow:0 6px 24px rgba(58,173,255,.25)}
+.screen-review-overlay[hidden]{display:none!important}
+@media(max-width:380px){.screen-review-card{padding:14px}.screen-review-card h2{font-size:24px}.screen-review-actions button{font-size:10px;padding:9px 8px}}
+
+
+/* ===== FUSIÓN PROFESIONAL v1.4 + funciones JARVIS-pro ===== */
+.menu-trigger{border-radius:11px;width:34px;height:30px}
+.menu-trigger svg{width:18px;height:18px}
+.dock{justify-content:center;padding:8px 18px;background:rgba(2,12,28,.46);border-color:rgba(58,173,255,.18)}
+.dock .mic-button{flex:0 1 290px;width:min(100%,290px);height:54px}
+.task-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.task-panel{padding:12px}
+.task-list{display:flex;flex-direction:column;gap:8px}
+.task-item{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:14px;background:rgba(8,30,58,.48);min-width:0}
+.task-item.done .task-text{text-decoration:line-through;opacity:.55}
+.task-check{width:28px;height:28px;flex:0 0 28px;border:1px solid var(--line-strong);border-radius:50%;color:#031426;background:transparent;font-weight:900}
+.task-item.done .task-check{background:var(--g1);box-shadow:0 0 13px rgba(58,173,255,.3)}
+.task-text{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px}
+.task-delete,.memory-delete{width:30px;height:30px;flex:0 0 30px;border-radius:9px;border:1px solid rgba(255,107,129,.25);color:#ffd7de;font-size:19px}
+.memory-edit{height:30px;padding:0 8px;border-radius:9px;border:1px solid var(--line);font-size:10px;color:var(--g1)}
+.chat-search{margin:0 0 8px}
+.settings-panel{padding:14px;margin-bottom:12px}
+.settings-panel .field{width:100%;margin:5px 0 12px}
+.settings-panel .setup-label{display:block;margin-top:10px}
+.settings-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.settings-actions>*{flex:1 1 130px;justify-content:center}
+.primary.full{width:100%;margin-top:8px}
+.section-view{gap:12px}
+@media(max-width:420px){
+  .brand-name{font-size:15px;letter-spacing:.08em}
+  .top-tools{gap:4px}
+  .clock-card{padding:5px 7px}
+  .clock-copy small{display:none}
+  .status{font-size:0;gap:0;min-width:25px;justify-content:center;padding:7px}
+  .status .status-dot{display:none}
+  .status:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:var(--g1);box-shadow:0 0 10px var(--g1)}
+}
+@media(max-width:380px){.task-toolbar .pill{font-size:8px;padding:8px}.settings-actions>*{flex-basis:100%}}
+
+
+/* JARVIS 2.0 modules */
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.feature-card{min-width:0;border:1px solid var(--line);border-radius:15px;padding:13px;background:linear-gradient(145deg,rgba(12,46,37,.88),rgba(4,20,17,.92));box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.feature-card strong{display:block;color:var(--g1);font-size:12px;letter-spacing:.04em}
+.feature-card p,.feature-card small{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:6px 0 0}
+.feature-card .pill{margin-top:10px;width:100%;justify-content:center}
+.feature-form{display:grid;gap:9px;margin:12px 0}
+.feature-form textarea{min-height:92px;resize:vertical}
+.feature-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:12px;color:#e2fff1;border:1px solid rgba(73,165,255,.2);border-radius:13px;background:rgba(2,19,15,.72);padding:13px;min-height:70px}
+.feature-output:empty:before{content:attr(data-placeholder);color:var(--muted)}
+.routine-list,.notification-list{display:grid;gap:9px;margin-top:12px}
+.routine-row,.notification-row{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(6,22,46,.76);display:flex;align-items:flex-start;gap:10px}
+.routine-row .routine-copy,.notification-row .notification-copy{min-width:0;flex:1}
+.routine-row strong,.notification-row strong{display:block;font-size:12px;color:#e3f4ff}
+.routine-row small,.notification-row small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}
+.routine-row .pill{flex:0 0 auto;align-self:center}
+.notification-row{display:block}
+.notification-row .notification-app{color:var(--g1);font-weight:700;font-size:10px;letter-spacing:.04em}
+.security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.security-item{border:1px solid var(--line);border-radius:12px;padding:11px;background:rgba(6,22,46,.72)}
+.security-item span{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em}
+.security-item strong{display:block;color:#e4f4ff;font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.driving-shell{display:grid;gap:14px;max-width:560px;margin:0 auto}
+.driving-status{text-align:center;border:1px solid rgba(70,165,255,.24);border-radius:18px;background:radial-gradient(circle at 50% 0,rgba(40,140,255,.16),rgba(3,18,14,.94) 68%);padding:22px 14px}
+.driving-status strong{display:block;color:var(--g1);font-size:17px;letter-spacing:.12em}
+.driving-status p{color:var(--muted);font-size:11px;line-height:1.5}
+.driving-control{min-height:70px;border:1px solid rgba(62,166,255,.3);border-radius:16px;background:rgba(8,35,74,.92);color:#e4f4ff;font-size:14px;font-weight:800;letter-spacing:.03em}
+.driving-control.primary-drive{min-height:100px;background:linear-gradient(140deg,#0752a0,#073365);font-size:16px}
+.driving-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.driving-mode .topbar{opacity:.76}body.driving-mode .brand-sub{display:none}body.driving-mode .dock{padding-bottom:18px}
+.memory-flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.memory-flags span{font-size:9px;color:var(--g1);border:1px solid rgba(75,225,154,.2);border-radius:20px;padding:3px 7px}
+@media(max-width:380px){.feature-grid,.security-grid{grid-template-columns:1fr}.routine-row{flex-wrap:wrap}.routine-row .pill{width:100%}}
+
+
+/* JARVIS 2.2 — organización, briefing local y sesiones Focus */
+.task-add-form{display:block}
+.task-add-form>.field{width:100%;margin:0 0 8px}
+.task-add-options{display:grid;grid-template-columns:1fr 1fr auto;gap:7px;align-items:center}
+.task-add-options .field{min-width:0;margin:0;height:42px;padding:8px;font-size:10px}
+.task-add-options .primary{min-height:42px;padding:9px 14px}
+.task-search{margin:8px 0}
+.task-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.task-filters .filter{padding:7px 10px;font-size:9px}
+.task-content{flex:1;min-width:0}
+.task-content .task-text{font-weight:650}
+.task-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.task-priority,.task-due{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 7px;font-size:8px;letter-spacing:.04em;color:var(--muted)}
+.task-priority.high{border-color:rgba(255,107,129,.42);color:#ffacbb}
+.task-priority.low{color:#9bc9b7}
+.task-due{color:#c5e7db}
+.task-item.overdue{border-color:rgba(255,107,129,.36)}
+.task-item.overdue .task-due{border-color:rgba(255,107,129,.42);color:#ffacbb}
+.daily-briefing-panel,.focus-panel{margin-top:12px}
+.daily-briefing-output{min-height:82px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:14px;background:rgba(1,13,10,.7);padding:12px;color:#d8f9ed;font-size:11px;line-height:1.55}
+.focus-actions .primary,.focus-actions .pill{min-height:42px}
+@media(max-width:370px){.task-add-options{grid-template-columns:1fr 1fr}.task-add-options .primary{grid-column:1/-1}.focus-actions>*{flex-basis:100%}}
+
+
+/* ===== ASTRA LAUNCHER · sci-fi blue home ===== */
+body{background:radial-gradient(ellipse 72% 55% at 50% 48%,rgba(13,82,164,.30),transparent 70%),radial-gradient(ellipse 55% 42% at 8% 62%,rgba(28,155,255,.08),transparent 72%),linear-gradient(180deg,#030916 0%,#07152a 48%,#02050d 100%)}
+body:after{background:radial-gradient(ellipse at 50% 48%,transparent 30%,rgba(0,0,0,.68) 100%)}
+.topbar{margin-bottom:2px}
+.brand-mark{color:#a8e4ff;border-color:rgba(66,186,255,.68);background:radial-gradient(circle at 35% 30%,rgba(66,186,255,.42),rgba(3,19,43,.94));box-shadow:0 0 22px rgba(39,154,255,.4),inset 0 0 10px rgba(91,192,255,.2)}
+.brand-name{letter-spacing:.18em;text-shadow:0 0 18px rgba(55,165,255,.32)}
+.brand-mark svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(83,190,255,.6))}
+.brand-sub{display:block;color:#76b6e7}
+.clock-card,.float-trigger,.status{border-color:rgba(68,177,255,.25);background:rgba(4,18,42,.62)}
+.float-trigger{color:#9ad9ff}
+.status{color:#d5f0ff}
+.status-dot{background:#4fbaff;box-shadow:0 0 10px #4fbaff}
+.stage{top:-50px;cursor:default;isolation:isolate}
+#orbCanvas{opacity:.72;filter:saturate(1.25)}
+.astro-week{position:absolute;z-index:4;top:54px;left:12px;right:12px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:center;padding:7px 8px;border:1px solid rgba(66,186,255,.18);border-radius:15px;background:linear-gradient(90deg,rgba(3,14,31,.86),rgba(5,27,58,.72),rgba(3,14,31,.86));box-shadow:0 8px 25px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.week-day{display:grid;place-items:center;min-width:0;padding:6px 1px;border:1px solid transparent;border-radius:9px;color:#83a7c7;font-size:8px;font-weight:750;letter-spacing:.035em;text-transform:uppercase}
+.week-day.active{color:#f1faff;border-color:rgba(71,183,255,.68);background:linear-gradient(145deg,rgba(47,159,255,.32),rgba(11,74,145,.28));box-shadow:0 0 14px rgba(40,147,255,.2);text-shadow:0 0 9px rgba(95,195,255,.5)}
+.astro-glance{position:absolute;z-index:4;top:99px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.glance-card{min-width:0;padding:9px 12px 8px;border:1px solid rgba(66,186,255,.2);border-radius:14px;background:linear-gradient(135deg,rgba(5,24,54,.78),rgba(3,13,30,.86));text-align:left;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.glance-card-right{text-align:right}
+.glance-label{display:block;color:#75a7d1;font-size:7px;font-weight:850;letter-spacing:.18em}
+.glance-card strong{display:block;margin-top:4px;color:#edf8ff;font-family:var(--cond);font-size:20px;line-height:1.08;letter-spacing:.045em;text-shadow:0 0 14px rgba(51,165,255,.22)}
+.glance-card small{display:block;margin-top:3px;color:#79a4c9;font-size:7px;letter-spacing:.12em}
+.readout-wrap{top:29%;width:min(88%,390px);padding:9px 13px;border:1px solid rgba(67,172,255,.14);border-radius:15px;background:linear-gradient(120deg,rgba(2,12,27,.72),rgba(5,20,43,.46));box-shadow:0 10px 28px rgba(0,0,0,.18);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.readout-wrap:before{display:none}
+#orbReadout{font-size:clamp(12px,3.7vw,15px);font-weight:650;letter-spacing:.015em;color:#e9f7ff;-webkit-text-stroke:0;text-shadow:0 0 16px rgba(45,155,255,.32);max-height:2.6em;overflow:hidden}
+#listenLabel{margin-top:6px;font-size:7px;letter-spacing:.26em;color:#75b7e8}
+.listening #listenLabel{color:#80d5ff}
+.orbit-launcher{position:absolute;z-index:5;left:50%;top:57%;width:min(86vw,360px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 12px 35px rgba(0,0,0,.25))}
+.orbit-ring{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.orbit-ring-outer{border:1px solid rgba(66,186,255,.38);box-shadow:0 0 19px rgba(38,154,255,.14),inset 0 0 18px rgba(38,154,255,.08)}
+.orbit-ring-outer:before,.orbit-ring-outer:after{content:"";position:absolute;inset:8%;border:1px dashed rgba(69,173,255,.2);border-radius:50%;animation:orbitSpin 38s linear infinite}
+.orbit-ring-outer:after{inset:16%;border-style:solid;border-color:rgba(83,192,255,.18);animation-direction:reverse;animation-duration:52s}
+.orbit-ring-inner{inset:23%;border:1px solid rgba(69,183,255,.3);box-shadow:0 0 34px rgba(23,130,255,.13),inset 0 0 26px rgba(31,139,255,.08)}
+.orbit-ring-inner:before{content:"";position:absolute;inset:12%;border:1px dotted rgba(104,205,255,.32);border-radius:50%}
+.orbit-crosshair{position:absolute;left:50%;top:50%;width:54%;height:54%;transform:translate(-50%,-50%);border:1px solid rgba(69,164,255,.12);border-radius:50%;background:radial-gradient(circle,rgba(25,111,215,.13),transparent 70%)}
+.orbit-crosshair:before,.orbit-crosshair:after{content:"";position:absolute;background:linear-gradient(90deg,transparent,rgba(93,190,255,.5),transparent)}
+.orbit-crosshair:before{height:1px;left:-42%;right:-42%;top:50%}
+.orbit-crosshair:after{width:1px;top:-42%;bottom:-42%;left:50%;background:linear-gradient(180deg,transparent,rgba(93,190,255,.5),transparent)}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+.orbit-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;padding:0;color:#cfeeff;pointer-events:auto;background:none;outline:none}
+.orbit-node .orbit-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(90,184,255,.53);border-radius:50%;background:radial-gradient(circle at 34% 25%,rgba(53,154,255,.3),rgba(3,17,40,.96) 72%);box-shadow:0 0 16px rgba(34,145,255,.22),inset 0 0 12px rgba(75,171,255,.12);transition:transform .18s,border-color .18s,box-shadow .18s}
+.orbit-node svg{width:21px;height:21px;fill:none;stroke:#9cddff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.orbit-node small{font-size:8px;font-weight:850;letter-spacing:.12em;color:#8ebbe0;text-shadow:0 2px 5px #020814;white-space:nowrap}
+.orbit-node:active .orbit-icon{transform:scale(.91);border-color:#a5e4ff;box-shadow:0 0 24px rgba(50,174,255,.6)}
+.orbit-node:focus-visible .orbit-icon,.core-hub:focus-visible{outline:2px solid #b5e9ff;outline-offset:4px}
+.pos-top{--x:50%;--y:5%}.pos-tr{--x:82%;--y:19%}.pos-right{--x:94%;--y:50%}.pos-br{--x:82%;--y:81%}.pos-bottom{--x:50%;--y:95%}.pos-bl{--x:18%;--y:81%}.pos-left{--x:6%;--y:50%}.pos-tl{--x:18%;--y:19%}
+.core-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:112px;height:112px;border:1px solid rgba(82,194,255,.78);border-radius:50%;color:#dff6ff;pointer-events:auto;background:radial-gradient(circle at 35% 28%,rgba(90,195,255,.4),rgba(5,49,100,.94) 44%,rgba(2,14,35,.98) 76%);box-shadow:0 0 0 7px rgba(37,148,255,.08),0 0 25px rgba(36,153,255,.5),0 0 58px rgba(24,105,232,.3),inset 0 0 19px rgba(150,222,255,.24);animation:coreBreath 3.2s ease-in-out infinite}
+.core-hub:before{content:"";position:absolute;inset:7px;border:1px solid rgba(133,215,255,.43);border-radius:50%}
+.core-hub svg{position:relative;width:66px;height:66px;fill:none;stroke:#c9f0ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px rgba(89,188,255,.7))}
+.core-hub small{position:relative;font-size:7px;font-weight:900;letter-spacing:.25em;color:#e9f8ff}
+.core-halo{position:absolute;inset:-13px;border:1px dashed rgba(90,194,255,.48);border-radius:50%;animation:orbitSpin 25s linear infinite}
+@keyframes coreBreath{50%{box-shadow:0 0 0 11px rgba(37,148,255,.06),0 0 34px rgba(36,153,255,.65),0 0 70px rgba(24,105,232,.35),inset 0 0 23px rgba(150,222,255,.3)}}
+.headline{bottom:calc(82px + var(--safe-b));gap:0}
+.headline .row{flex-direction:column;align-items:center;gap:1px;font-size:clamp(20px,6vw,28px);letter-spacing:.13em}
+.hl-solid{color:#e9f7ff;text-shadow:0 0 22px rgba(69,171,255,.35)}
+.hello{font-size:8px;-webkit-text-stroke:.65px rgba(175,223,255,.7);letter-spacing:.16em;text-transform:uppercase}
+.lead{font-size:8px;margin-top:3px;color:#7ca9d0;letter-spacing:.12em;text-transform:uppercase}
+.dock{border-color:rgba(70,176,255,.26);background:rgba(2,12,29,.78);box-shadow:0 12px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(160,222,255,.08)}
+.dock .mic-button{color:#03172c;background:linear-gradient(135deg,#b4eaff 0%,#58bfff 52%,#248de8 100%);box-shadow:0 0 0 1px rgba(255,255,255,.28) inset,0 6px 26px rgba(46,153,255,.36)}
+.mic-button.listening{background:linear-gradient(135deg,#fff,#bdeaff);box-shadow:0 0 0 3px rgba(68,176,255,.32),0 0 38px rgba(69,181,255,.8)}
+@keyframes micPulse{50%{box-shadow:0 0 0 9px rgba(64,170,255,.08),0 0 52px rgba(65,170,255,.82)}}
+@media(max-width:380px){.astro-glance{top:96px}.glance-card{padding:8px 9px}.glance-card strong{font-size:18px}.orbit-launcher{width:min(88vw,330px)}.orbit-node .orbit-icon{width:43px;height:43px}.orbit-node{width:58px}.core-hub{width:102px;height:102px}.readout-wrap{top:29.5%}.headline{bottom:calc(80px + var(--safe-b))}}
+@media(max-height:700px){.astro-week{top:49px}.astro-glance{top:91px}.readout-wrap{top:28%}.orbit-launcher{top:58%;width:min(78vw,300px)}.orbit-node .orbit-icon{width:42px;height:42px}.core-hub{width:94px;height:94px}.headline{bottom:calc(76px + var(--safe-b))}.headline .row{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.orbit-ring-outer:before,.orbit-ring-outer:after,.core-halo,.core-hub{animation:none!important}}
+
+
+/* ===== ASTRA RED REACTOR · replica fiel de la pantalla aprobada ===== */
+body:has(#view-chat.active){background:#03070d}
+body:has(#view-chat.active):after{display:none}
+body:has(#view-chat.active) .shell{width:min(100%,560px);padding:var(--safe-t) 0 0}
+body:has(#view-chat.active) .topbar{display:none}
+#view-chat.home{width:100%;height:100%;min-height:0;padding:0;margin:0;overflow:hidden}
+#view-chat .dock{display:none}
+#view-chat .stage.replica-stage{position:absolute;inset:0;left:0;right:0;top:0;bottom:0;overflow:hidden;isolation:isolate;background:#02060c;touch-action:manipulation}
+.replica-screen{position:absolute;inset:0;overflow:hidden;background:#02060c;isolation:isolate}
+.replica-legacy{display:none!important}
+.replica-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none;pointer-events:none}
+/* Reemplazo de textos ilustrativos del arte por datos reales del teléfono. */
+.replica-week{position:absolute;z-index:3;left:7.7%;top:2.6%;width:84.6%;height:4.15%;display:grid;grid-template-columns:repeat(7,1fr);align-items:center;gap:0;padding:0 1.2%;border:1px solid rgba(58,174,255,.28);border-radius:9px;background:#020812;box-shadow:0 0 12px rgba(31,165,255,.24),inset 0 1px rgba(150,221,255,.1)}
+.replica-week button{height:80%;padding:0 1px;border:0;border-radius:6px;background:transparent;color:#dceeff;font-size:clamp(7px,2.2vw,11px);font-weight:750;letter-spacing:.01em}
+.replica-week button.today{color:#fff;background:linear-gradient(180deg,rgba(245,37,48,.35),rgba(149,13,24,.38));box-shadow:0 0 10px rgba(248,38,48,.35);text-shadow:0 0 8px rgba(255,45,55,.7)}
+.replica-clock-mask{position:absolute;z-index:3;left:14.2%;top:14.7%;width:20.7%;height:11.8%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,#020812 0%,#020812 90%,rgba(2,8,18,.95) 100%);box-shadow:inset 0 0 18px rgba(31,151,255,.12),0 0 10px rgba(0,0,0,.4);color:#f2f8ff;pointer-events:none}
+.replica-clock-mask strong{font-family:var(--cond);font-size:clamp(16px,5vw,28px);font-weight:700;line-height:1;letter-spacing:.015em;text-shadow:0 0 10px rgba(255,255,255,.18)}
+.replica-clock-mask small{margin-top:5px;font-size:clamp(6px,1.8vw,9px);font-weight:850;letter-spacing:.24em;color:#c7e7ff}
+.replica-date{position:absolute;z-index:3;left:10.7%;top:28.25%;width:28%;height:3.7%;display:grid;place-items:center;border-radius:6px;background:#020812;color:#f3f8ff;font-size:clamp(10px,3.1vw,17px);font-weight:750;letter-spacing:.045em;text-shadow:0 0 8px rgba(73,171,255,.28);pointer-events:none}
+.replica-system-mask{position:absolute;z-index:3;left:67%;top:11.3%;width:27%;height:10.7%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 8px;border:1px solid rgba(48,162,255,.18);border-radius:10px;background:#020812;box-shadow:0 0 14px rgba(0,0,0,.3);pointer-events:none}
+.replica-system-mask small{color:#86bde8;font-size:clamp(5px,1.45vw,8px);font-weight:800;letter-spacing:.16em}
+.replica-system-mask strong{margin-top:3px;color:#fff;font-size:clamp(12px,3.5vw,19px);letter-spacing:.1em;text-shadow:0 0 12px #259eff}
+.replica-signal{display:flex;gap:3px;margin-top:4px}.replica-signal i{width:5px;height:5px;border-radius:50%;background:#52dfff;box-shadow:0 0 7px #36bfff}
+.replica-battery-mask{position:absolute;z-index:3;left:67%;top:22%;width:27%;height:9.7%;display:grid;grid-template-columns:26px 1fr;grid-template-rows:1fr 1fr;align-items:center;padding:4px 7px;border-radius:9px;background:#020812;border:1px solid rgba(54,165,255,.2);pointer-events:none}
+.replica-battery-icon{grid-row:1/3;display:grid;place-items:center;width:23px;height:27px;border-radius:6px;background:linear-gradient(180deg,#101a28,#c51d2c);color:#fff;font-size:20px;font-weight:900;text-shadow:0 0 8px #ff394a}
+.replica-battery-mask strong{font-size:clamp(11px,3.2vw,17px);line-height:1;color:#fff}
+.replica-battery-mask small{font-size:clamp(5px,1.55vw,8px);font-weight:800;letter-spacing:.14em;color:#a6c9e4}
+.replica-hit{position:absolute;z-index:5;display:block;padding:0;margin:0;border:1px solid transparent;border-radius:50%;background:transparent;outline:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.replica-hit:active{background:rgba(58,174,255,.18);border-color:rgba(105,211,255,.85);box-shadow:0 0 20px rgba(47,165,255,.65);transform:scale(.94)}
+.replica-hit:focus-visible{border:2px solid #b5eaff;background:rgba(58,174,255,.14);box-shadow:0 0 0 3px rgba(25,137,255,.3),0 0 20px #2a9fff}
+/* Las áreas táctiles coinciden con los iconos de la imagen, pero no alteran su aspecto. */
+.hit-grid{left:18%;top:33.8%;width:15%;height:7.1%}
+.hit-red{left:68.5%;top:33.9%;width:15%;height:7.1%}
+.hit-info{left:7%;top:41.8%;width:17%;height:8.1%}
+.hit-whatsapp{left:27%;top:41.6%;width:18%;height:8.8%}
+.hit-gmail{left:56%;top:41.6%;width:18%;height:8.8%}
+.hit-pin-top{left:77%;top:41.8%;width:17%;height:8.1%}
+.hit-instagram{left:15%;top:49.6%;width:18%;height:8.5%}
+.hit-maps{left:67%;top:49.6%;width:18%;height:8.5%}
+.hit-facebook{left:5.5%;top:58%;width:19%;height:8.7%}
+.hit-chrome{left:75%;top:58%;width:19%;height:8.7%}
+.hit-youtube{left:14%;top:67.4%;width:19%;height:8.7%}
+.hit-link{left:67%;top:67.4%;width:19%;height:8.7%}
+.hit-phone{left:5%;top:74%;width:19%;height:8.7%}
+.hit-play{left:26%;top:74.3%;width:19%;height:8.7%}
+.hit-agent{left:55%;top:74.3%;width:19%;height:8.7%}
+.hit-tools{left:76%;top:74%;width:19%;height:8.7%}
+.hit-envelope{left:13.5%;top:82%;width:19%;height:8.7%}
+.hit-browser{left:67%;top:82%;width:19%;height:8.7%}
+.replica-search{left:32%;top:85.4%;width:36%;height:5.2%;border-radius:12px}
+.replica-chevron{left:40%;top:92.2%;width:20%;height:5.2%;border-radius:8px}
+.replica-core{left:37%;top:53%;width:26%;height:18%;border-radius:50%;z-index:6}
+#pendingAction{position:absolute;z-index:20;left:5%;right:5%;top:calc(8px + var(--safe-t));bottom:auto;max-height:24%;overflow:auto;pointer-events:none}
+#pendingAction .action-card{pointer-events:auto}
+@media(max-width:380px){.replica-week button{font-size:7px}.replica-clock-mask strong{font-size:18px}.replica-system-mask{padding:4px 6px}.replica-battery-mask{padding:3px 5px;grid-template-columns:22px 1fr}}
+@media(max-height:700px){.replica-week{top:2.25%;height:4%}.replica-clock-mask{top:14.8%;height:10%}.replica-date{top:27.8%}}
+@media(prefers-reduced-motion:reduce){.replica-hit:active{transform:none}}
+
+</style>
+<link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="min.css">
+</head>
+<body>
+<div id="brandSplash" aria-label="by lolo production"><span>by lolo production</span></div>
+
+<div class="shell" id="appShell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M24 8 37 33H11zM17 27l7 10 7-10"/></svg></div>
+      <div class="brand-copy"><div class="brand-name">JARVIS</div><div class="brand-sub">ASTRA LAUNCHER</div></div>
+    </div>
+    <div class="top-tools">
+      <div class="clock-card"><span class="clock-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 1.8"/></svg></span><span class="clock-copy"><b id="clock">--:--</b><small id="clockDate">--</small></span></div>
+      <button class="float-trigger" id="floatingBtn" type="button" aria-label="Abrir mini icono flotante" title="Mini JARVIS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4"/></svg></button>
+      <button class="float-trigger menu-trigger" id="sheetBtn" type="button" aria-label="Abrir menú de JARVIS" title="Menú"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <span class="status" id="statusPill" role="status" aria-label="Estado del sistema" title="Estado del sistema"><i class="status-dot"></i> SISTEMA LISTO</span>
+    </div>
+  </header>
+
+  <!-- ===== INICIO ===== -->
+  <section class="view active home" id="view-chat">
+    <div class="stage replica-stage" id="stage" aria-label="Pantalla de inicio JARVIS">
+      <div class="replica-screen" id="replicaScreen">
+        <div class="replica-legacy" aria-hidden="true"><span id="helloTitle"></span><span id="helloLead"></span><span id="orbReadout"></span><span id="listenLabel"></span></div>
+        <img class="replica-art" src="icons/jarvis-aster-red-launcher.webp" alt="" draggable="false">
+        <div class="replica-week" id="replicaWeek" aria-label="Días de la semana"></div>
+        <div class="replica-clock-mask" aria-label="Hora local"><strong id="replicaClock">--:--</strong><small id="replicaMeridiem">LOCAL</small></div>
+        <div class="replica-date" id="replicaDate">-- ---</div>
+        <div class="replica-system-mask"><small>JARVIS SYSTEM</small><strong id="replicaSystemState">ONLINE</strong><span class="replica-signal"><i></i><i></i><i></i></span></div>
+        <div class="replica-battery-mask"><span class="replica-battery-icon" aria-hidden="true">ϟ</span><strong id="replicaBattery">--%</strong><small id="replicaCharging">BATERÍA</small></div>
+
+        <button class="replica-hit hit-grid" data-view="actions" type="button" aria-label="Abrir aplicaciones"></button>
+        <button class="replica-hit hit-red" data-view="tasks" type="button" aria-label="Abrir tareas"></button>
+        <button class="replica-hit hit-info" data-view="dashboard" type="button" aria-label="Abrir panel del sistema"></button>
+        <button class="replica-hit hit-whatsapp" data-launcher-action="whatsapp" type="button" aria-label="Abrir WhatsApp"></button>
+        <button class="replica-hit hit-gmail" data-launcher-action="gmail" type="button" aria-label="Abrir correo"></button>
+        <button class="replica-hit hit-pin-top" data-view="driving" type="button" aria-label="Abrir modo conducción"></button>
+        <button class="replica-hit hit-instagram" data-launcher-action="instagram" type="button" aria-label="Abrir Instagram"></button>
+        <button class="replica-hit hit-maps" data-launcher-action="maps" type="button" aria-label="Abrir mapas"></button>
+        <button class="replica-hit hit-facebook" data-launcher-action="facebook" type="button" aria-label="Abrir Facebook"></button>
+        <button class="replica-hit hit-chrome" data-launcher-action="browser" type="button" aria-label="Abrir navegador"></button>
+        <button class="replica-hit hit-youtube" data-launcher-action="youtube" type="button" aria-label="Abrir YouTube"></button>
+        <button class="replica-hit hit-link" data-view="memory" type="button" aria-label="Abrir memoria"></button>
+        <button class="replica-hit hit-phone" data-view="actions" type="button" aria-label="Abrir acciones de teléfono"></button>
+        <button class="replica-hit hit-play" data-view="routines" type="button" aria-label="Abrir rutinas"></button>
+        <button class="replica-hit hit-agent" data-view="agent" type="button" aria-label="Abrir agente"></button>
+        <button class="replica-hit hit-tools" data-view="security" type="button" aria-label="Abrir seguridad"></button>
+        <button class="replica-hit hit-envelope" data-view="notifications" type="button" aria-label="Abrir notificaciones"></button>
+        <button class="replica-hit hit-browser" data-view="settings" type="button" aria-label="Abrir ajustes"></button>
+        <button class="replica-hit replica-search" id="replicaSearch" data-launcher-action="search" type="button" aria-label="Buscar"></button>
+        <button class="replica-hit replica-chevron" id="replicaSheetTrigger" type="button" aria-label="Abrir menú de JARVIS"></button>
+        <button class="replica-hit replica-core" id="coreAssistantBtn" type="button" aria-label="Hablar con JARVIS"></button>
+      </div>
+    </div>
+
+    <div id="pendingAction" class="pending" hidden></div>
+
+    <nav class="dock" aria-label="Control de voz"><button type="button" id="micBtn" class="mic-button" aria-label="Hablar con JARVIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg><span>HABLAR CON JARVIS</span></button></nav>
+  </section>
+
+  <!-- ===== MEMORIA ===== -->
+  <section class="view" id="view-memory">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">MEMORIA LOCAL</span></div>
+    <div class="section-head"><div class="eyebrow">ARCHIVO PERSONAL</div><h1>Memoria</h1><p>Recuerdos guardados en este teléfono. JARVIS puede recuperarlos cuando se lo pidas.</p></div>
+    <form class="memory-add" id="memoryForm"><input class="field" id="memoryInput" maxlength="300" placeholder="Escribí algo para recordar" aria-label="Recuerdo"><button class="primary" type="submit">Guardar</button></form>
+    <span id="memoryCount" hidden>0</span>
+    <input class="field" id="memorySearch" type="search" maxlength="100" placeholder="Buscar en la memoria" aria-label="Buscar recuerdos">
+    <div class="memory-filters" id="memoryFilters" role="group" aria-label="Filtrar recuerdos">
+      <button class="filter active" type="button" data-filter="Todas" aria-pressed="true">Todas</button>
+      <button class="filter" type="button" data-filter="Proyectos" aria-pressed="false">Proyectos</button>
+      <button class="filter" type="button" data-filter="Autos" aria-pressed="false">Autos</button>
+      <button class="filter" type="button" data-filter="Preferencias" aria-pressed="false">Preferencias</button>
+      <button class="filter" type="button" data-filter="General" aria-pressed="false">General</button>
+    </div>
+    <div class="panel"><div class="memory-list" id="memoryList"></div></div>
+  </section>
+
+
+  <!-- ===== TAREAS ===== -->
+  <section class="view section-view" id="view-tasks">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">ORGANIZACIÓN PERSONAL</span></div>
+    <div class="section-head"><div class="eyebrow">PLANIFICACIÓN · PENDIENTES</div><h1>Tareas</h1><p>Organizá pendientes con texto o con tu voz. JARVIS puede crear, completar y eliminar tareas por número.</p></div>
+    <form class="memory-add task-add-form" id="taskForm">
+      <input class="field" id="taskInput" maxlength="160" placeholder="Escribí una nueva tarea" aria-label="Nueva tarea">
+      <div class="task-add-options">
+        <select class="field" id="taskPriority" aria-label="Prioridad de la tarea"><option value="normal">Prioridad normal</option><option value="high">Prioridad alta</option><option value="low">Prioridad baja</option></select>
+        <input class="field" id="taskDueDate" type="date" aria-label="Fecha límite opcional">
+        <button class="primary" type="submit">Agregar</button>
+      </div>
+    </form>
+    <div class="task-toolbar"><span id="taskCounter" class="status-chip">0 pendientes · 0 completadas</span><button class="pill" id="clearDoneBtn" type="button">QUITAR COMPLETADAS</button></div>
+    <input class="field task-search" id="taskSearch" type="search" maxlength="100" placeholder="Buscar tareas" aria-label="Buscar tareas">
+    <div class="task-filters" id="taskFilters" role="group" aria-label="Filtrar tareas">
+      <button class="filter active" type="button" data-task-filter="all" aria-pressed="true">Todas</button>
+      <button class="filter" type="button" data-task-filter="pending" aria-pressed="false">Pendientes</button>
+      <button class="filter" type="button" data-task-filter="today" aria-pressed="false">Para hoy</button>
+      <button class="filter" type="button" data-task-filter="done" aria-pressed="false">Hechas</button>
+    </div>
+    <div class="panel task-panel"><div class="task-list" id="taskList"></div></div>
+    <div class="notice">Ahora podés asignar prioridad alta, normal o baja y una fecha límite. Los vencimientos se muestran en la lista; todavía no generan alarmas cuando JARVIS está cerrado. Comandos: “agregá tarea comprar pan”, “mis tareas”, “completá la tarea 2” y “eliminá la tarea 1”.</div>
+  </section>
+
+  <!-- ===== ACCIONES ===== -->
+  <section class="view" id="view-actions">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CENTRO DE COMANDOS</span></div>
+    <div class="section-head"><div class="eyebrow">APLICACIONES Y HERRAMIENTAS</div><h1>Acciones</h1><p>Elegí una aplicación. JARVIS prepara la acción y te pide confirmación antes de abrirla.</p></div>
+    <div class="action-grid">
+      <button class="action-tile" data-action="youtube" type="button"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></span><strong>YouTube</strong><small>Buscar videos.</small></button>
+      <button class="action-tile" data-action="google" type="button"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg></span><strong>Google</strong><small>Buscar en Internet.</small></button>
+      <button class="action-tile" data-action="maps" type="button"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><strong>Mapas</strong><small>Encontrar lugares.</small></button>
+      <button class="action-tile" data-action="whatsapp" type="button"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 19l1.2-3A8 8 0 1 1 9 18.2z"/><path d="M9 9c.8 2.3 2.2 3.7 4.7 4.7"/></svg></span><strong>WhatsApp</strong><small>Abrir conversaciones.</small></button>
+      <button class="action-tile" data-action="gmail" type="button"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><strong>Gmail</strong><small>Abrir correo.</small></button>
+      <button class="action-tile" data-action="calendar" type="button"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><strong>Calendario</strong><small>Ver agenda.</small></button>
+    </div>
+    <div id="actionResult" style="margin-top:12px"></div>
+    <div class="notice">Las acciones externas no se ejecutan a escondidas. Revisá el destino y pulsá Abrir para continuar.</div>
+  </section>
+
+
+  <!-- ===== AJUSTES ===== -->
+  <section class="view section-view" id="view-settings">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CONFIGURACIÓN</span></div>
+    <div class="section-head"><div class="eyebrow">PERSONALIZACIÓN · PRIVACIDAD</div><h1>Ajustes</h1><p>Administrá Groq, el modelo, la voz, la palabra clave y tus datos locales.</p></div>
+    <div class="panel settings-panel">
+      <div class="sheet-title"><span>PERFIL DEL HUÉSPED</span></div>
+      <label class="setup-label" for="settingsName">NOMBRE</label><input class="field" id="settingsName" maxlength="28" autocomplete="name">
+      <label class="setup-label" for="settingsStyle">ESTILO</label><select class="field" id="settingsStyle"><option>Profesional</option><option>Cercano</option><option>Directo</option></select>
+      <label class="setup-label" for="settingsRate">VELOCIDAD DE VOZ</label><select class="field" id="settingsRate"><option value="0.9">Tranquila</option><option value="1">Natural</option><option value="1.12">Rápida</option></select>
+      <label class="setup-label" for="settingsWakePhrase">PALABRA CLAVE</label><input class="field" id="settingsWakePhrase" maxlength="24" placeholder="Jarvis">
+      <label class="setup-check"><input id="settingsWakeOnStart" type="checkbox"><span>Activar escucha al abrir JARVIS</span></label>
+      <div class="settings-actions">
+        <label class="setup-check"><input id="settingsLargeText" type="checkbox"><span>Texto más grande</span></label>
+        <label class="setup-check"><input id="settingsReduceMotion" type="checkbox"><span>Reducir animaciones</span></label>
+      </div>
+      <button class="primary full" id="saveProfileBtn" type="button">Guardar preferencias</button>
+    </div>
+    <div class="panel settings-panel">
+      <div class="sheet-title"><span>VOZ Y ACTIVACIÓN</span><span id="voiceSettingsStatus" class="status-chip">MICRÓFONO</span></div>
+      <p class="small-note" id="speechSupport">Estado del reconocimiento de voz.</p>
+      <p class="small-note" id="voiceQualityStatus">La salida de voz usa las voces disponibles en Android.</p>
+      <p class="small-note" id="wakeStatus">Palabra clave desactivada.</p>
+      <p class="small-note">También podés elegir JARVIS como asistente digital de Android. Después, mantené presionado el botón de encendido para abrir el chat y empezar a hablar. Android puede pedir permiso de micrófono.</p>
+      <div class="settings-actions"><button class="pill" id="toggleVoice" type="button">Desactivar voz</button><button class="pill" id="testVoice" type="button">Probar voz</button><button class="pill" id="testMic" type="button">Probar micrófono</button><button class="pill" id="toggleWake" type="button">Activar palabra clave</button><button class="primary" id="assistantSettingsBtn" type="button">Configurar asistente digital</button></div>
+    </div>
+    <div class="panel settings-panel" id="groqKeyPanel">
+      <div class="sheet-title"><span>INTELIGENCIA ARTIFICIAL</span><span class="status-chip" id="groqStatus">Groq</span></div>
+      <p class="small-note" id="groqKeyStatus">Estado de la clave cifrada.</p>
+      <label class="setup-label" for="groqApiKey">CLAVE API DE GROQ</label><input class="field" id="groqApiKey" type="password" maxlength="256" autocomplete="off" placeholder="gsk_…">
+      <div class="settings-actions"><button class="primary" id="saveGroqKey" type="button">Guardar clave cifrada</button><button class="pill danger" id="deleteGroqKey" type="button">Eliminar clave</button><button class="pill" id="testAI" type="button">Probar conexión</button></div>
+      <p class="small-note">La clave se cifra en este teléfono con una clave independiente de Android Keystore. Nunca la pegues en el chat ni la subas a GitHub. El teléfono la usa en memoria al consultar Groq; protegé tu dispositivo y configurá un límite de gasto en tu cuenta.</p>
+      <label class="setup-label" for="groqModel">MODELO GROQ</label><input class="field" id="groqModel" list="groqModelSuggestions" maxlength="120" autocomplete="off" value="openai/gpt-oss-120b" placeholder="openai/gpt-oss-120b">
+      <datalist id="groqModelSuggestions"><option value="openai/gpt-oss-120b"></option><option value="openai/gpt-oss-20b"></option><option value="qwen/qwen3.8-27b"></option></datalist>
+      <div class="settings-actions"><button class="pill" id="loadGroqModels" type="button">Ver modelos de Groq</button><button class="pill" id="saveGroqModel" type="button">Guardar modelo</button></div>
+      <label class="setup-label" for="groqModelCatalog">CATÁLOGO DE MODELOS</label><select class="field" id="groqModelCatalog"><option value="">Tocá «Ver modelos de Groq»</option></select>
+      <p class="small-note" id="groqCatalogStatus" aria-live="polite">Lista de modelos recomendados de Groq para texto y visión. La disponibilidad y los límites dependen de tu plan en Groq.</p>
+      <p class="small-note">GPT-OSS 120B es el modelo predeterminado. También podés escribir cualquier ID publicado por Groq. Para analizar capturas, JARVIS usa automáticamente Qwen 3.8 27B si el modelo elegido no admite imágenes.</p>
+      <label class="setup-label" for="responseBudget">LÍMITE DE RESPUESTA</label>
+      <select class="field" id="responseBudget"><option value="concise">Breve · menor consumo (768 tokens)</option><option value="normal">Equilibrada (2.048 tokens)</option><option value="detailed">Detallada · mayor consumo (4.096 tokens)</option></select>
+      <p class="small-note">Este límite controla la longitud máxima que JARVIS pide a Groq. No fija un precio ni garantiza un costo concreto; el consumo depende del modelo elegido.</p>
+      <a class="setup-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Administrar claves Groq ↗</a>
+    </div>
+    <div class="panel settings-panel">
+      <div class="sheet-title"><span>PRIVACIDAD Y MEMORIA</span></div>
+      <p class="small-note" id="memoryAiNote">La memoria solo se comparte con Groq cuando activás esta opción. Revisá los datos antes de enviarlos.</p>
+      <button class="pill" id="toggleMemoryAI" type="button">Compartir recuerdos con Groq</button>
+      <div id="cloudAISetting" hidden><p id="cloudAiStatus" class="small-note">IA web desactivada.</p><button class="pill" id="toggleAI" type="button">Activar IA web</button></div>
+      <div id="webAccessPanel" hidden><label class="setup-label" for="serverAccessCode">CÓDIGO PRIVADO DE SERVIDOR</label><input class="field" id="serverAccessCode" type="password" maxlength="256"><p class="small-note" id="serverAccessStatus"></p><button class="pill" id="saveServerAccessCode" type="button">Guardar para esta sesión</button><button class="pill" id="clearServerAccessCode" type="button">Borrar código</button></div>
+      <p class="small-note" id="testAiPanel"></p>
+    </div>
+    <div class="panel settings-panel">
+      <div class="sheet-title"><span>DATOS Y MANTENIMIENTO</span></div>
+      <div class="settings-actions"><button class="pill" id="exportMemory" type="button">Exportar memoria</button><button class="pill" id="exportChat" type="button">Exportar conversación JSON</button><button class="pill" id="exportTranscript" type="button">Exportar conversación TXT</button><button class="pill danger" id="clearChatData" type="button">Borrar solo el chat</button><button class="pill danger" id="clearData" type="button">Borrar datos locales</button><button class="pill" id="installBtn" type="button" hidden>Instalar JARVIS</button></div>
+      <p class="small-note">La clave Groq se administra por separado y no se incluye en los respaldos de datos.</p>
+    </div>
+  </section>
+
+  <!-- ===== PANEL PROFESIONAL ===== -->
+  <section class="view" id="view-dashboard">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CENTRO DE CONTROL</span></div>
+    <div class="section-head"><div class="eyebrow">ESTADO · HERRAMIENTAS · RESPALDO</div><h1>Panel</h1><p>Monitoreo del sistema, accesos rápidos y controles profesionales en un solo lugar.</p></div>
+
+    <div class="metric-grid" aria-label="Estado profesional del sistema">
+      <div class="metric-card" id="dashGroqCard"><div class="metric-kicker">GROQ <i class="metric-dot"></i></div><span class="metric-value" id="dashGroqValue">--</span><span class="metric-sub" id="dashGroqSub">Verificando clave protegida</span></div>
+      <div class="metric-card" id="dashMicCard"><div class="metric-kicker">MICRÓFONO <i class="metric-dot"></i></div><span class="metric-value" id="dashMicValue">--</span><span class="metric-sub" id="dashMicSub">Permisos y escucha activa</span></div>
+      <div class="metric-card" id="dashNetworkCard"><div class="metric-kicker">RED <i class="metric-dot"></i></div><span class="metric-value" id="dashNetworkValue">--</span><span class="metric-sub" id="dashNetworkSub">Conectividad del teléfono</span></div>
+      <div class="metric-card" id="dashBatteryCard"><div class="metric-kicker">BATERÍA <i class="metric-dot"></i></div><span class="metric-value" id="dashBatteryValue">--</span><span class="metric-sub" id="dashBatterySub">Nivel y carga</span></div>
+      <div class="metric-card" id="dashStorageCard"><div class="metric-kicker">DATOS <i class="metric-dot"></i></div><span class="metric-value" id="dashStorageValue">--</span><span class="metric-sub" id="dashStorageSub">Cifrado local de JARVIS</span></div>
+      <div class="metric-card" id="dashScreenCard"><div class="metric-kicker">CAPTURA <i class="metric-dot"></i></div><span class="metric-value" id="dashScreenValue">--</span><span class="metric-sub" id="dashScreenSub">Análisis puntual con confirmación</span></div>
+    </div>
+
+    <div class="panel settings-panel daily-briefing-panel">
+      <div class="sheet-title"><span>RESUMEN DIARIO PRIVADO</span><span class="status-chip">SOLO EN ESTE TELÉFONO</span></div>
+      <p class="small-note">JARVIS resume tus tareas, vencimientos, prioridades y temporizadores sin enviar esos datos a Groq.</p>
+      <div id="dailyBriefingOutput" class="daily-briefing-output" aria-live="polite">Tocá “Preparar resumen” para revisar cómo viene tu día.</div>
+      <div class="settings-actions"><button class="primary" id="buildDailyBriefing" type="button">Preparar resumen</button><button class="pill" id="copyDailyBriefing" type="button">Copiar resumen</button></div>
+    </div>
+
+    <div class="panel settings-panel focus-panel">
+      <div class="sheet-title"><span>FOCUS · POMODORO</span><span class="status-chip" id="focusSessionStats">0 sesiones hoy</span></div>
+      <p class="small-note">Concentración de 25 minutos y pausas de 5 o 15 minutos. El contador funciona mientras JARVIS puede ejecutarse; no es una alarma garantizada con la app cerrada.</p>
+      <div class="settings-actions focus-actions">
+        <button class="primary" id="startFocusBtn" type="button">▶ Concentración · 25 min</button>
+        <button class="pill" id="startShortBreakBtn" type="button">Pausa · 5 min</button>
+        <button class="pill" id="startLongBreakBtn" type="button">Descanso · 15 min</button>
+      </div>
+    </div>
+
+    <div class="sheet-title"><span>HERRAMIENTAS RÁPIDAS</span></div>
+    <div class="tool-grid">
+      <button class="tool-btn" id="dashCopyLast" type="button"><strong>Copiar última respuesta</strong>Guarda el último mensaje de JARVIS en el portapapeles.</button>
+      <button class="tool-btn" id="dashShareLast" type="button"><strong>Compartir</strong>Envía la última respuesta a otra app del teléfono.</button>
+      <button class="tool-btn" id="dashTestAI" type="button"><strong>Probar Groq</strong>Comprueba la clave y la conexión con el modelo.</button>
+      <button class="tool-btn" id="dashScreenView" type="button"><strong>Analizar pantalla</strong>Captura, revisá la imagen y decidí si se envía.</button>
+      <button class="tool-btn" id="dashVoiceSettings" type="button"><strong>Estado de voz</strong>Revisá palabra clave, dictado y temporizadores.</button>
+      <button class="tool-btn" id="dashRefreshStatus" type="button"><strong>Actualizar estado</strong>Lee batería, red, permisos y versión nuevamente.</button>
+    </div>
+
+    <div class="sheet-title"><span>RESPALDO Y MANTENIMIENTO</span></div>
+    <div class="panel">
+      <div class="card-head"><span>DATOS LOCALES</span><strong id="dashDataSummary">--</strong></div>
+      <div class="status-lines" id="statusDetails"></div>
+      <div class="backup-row">
+        <button class="pill" id="exportBackupBtn" type="button">EXPORTAR RESPALDO</button>
+        <button class="pill" id="importBackupBtn" type="button">IMPORTAR RESPALDO</button>
+        <button class="pill" id="dashOpenSettings" type="button">AJUSTES ANDROID</button>
+        <button class="pill" id="dashNotificationSettings" type="button">NOTIFICACIONES</button>
+        <button class="pill danger" id="clearDataBtn" type="button">RESTABLECER JARVIS</button>
+      </div>
+      <input class="file-import" id="importBackupInput" type="file" accept="application/json,.json" aria-label="Importar respaldo JSON">
+      <p class="command-hint" style="margin-top:10px">El respaldo incluye memoria, chat, temporizadores y preferencias. <strong>No incluye</strong> la clave de Groq.</p>
+    </div>
+  </section>
+
+  <!-- ===== AGENTE ===== -->
+  <section class="view section-view" id="view-agent">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">MODO AGENTE</span></div>
+    <div class="section-head"><div class="eyebrow">PLANIFICACIÓN CONTROLADA</div><h1>Agente</h1><p>Describí un objetivo. JARVIS prepara un plan por pasos; no ejecuta acciones externas ni sensibles sin tu confirmación.</p></div>
+    <div class="panel settings-panel">
+      <label class="setup-label" for="agentGoal">OBJETIVO</label>
+      <textarea class="field" id="agentGoal" maxlength="800" placeholder="Ej.: organizar mi semana, revisar mis tareas y preparar un plan de estudio"></textarea>
+      <div class="settings-actions"><button class="primary" id="agentPlanBtn" type="button">Crear plan con Groq</button><button class="pill" id="agentClearBtn" type="button">Limpiar</button></div>
+    </div>
+    <div class="panel settings-panel">
+      <div class="card-head"><span>PLAN PROPUESTO</span><span class="status-chip">SIN EJECUCIÓN AUTOMÁTICA</span></div>
+      <div class="feature-output" id="agentPlanOutput" data-placeholder="Tu plan aparecerá aquí después de consultar Groq."></div>
+      <button class="primary full" id="agentConvertTasks" type="button" disabled>Agregar pasos como tareas</button>
+      <p class="small-note">Revisá cada paso. Las llamadas, mensajes, compras, cambios de permisos y apertura de enlaces requieren una acción tuya.</p>
+    </div>
+  </section>
+
+  <!-- ===== RUTINAS ===== -->
+  <section class="view section-view" id="view-routines">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">AUTOMATIZACIÓN LOCAL</span></div>
+    <div class="section-head"><div class="eyebrow">PERFILES Y CONTEXTO</div><h1>Rutinas</h1><p>Activá perfiles que ajustan voz, interfaz y modo conducción. Se ejecutan cuando las elegís; no se programan en segundo plano todavía.</p></div>
+    <div class="panel settings-panel"><div class="card-head"><span>RUTINA ACTIVA</span><strong id="activeRoutineLabel">Ninguna</strong></div><div class="routine-list" id="routineList"></div></div>
+    <div class="panel settings-panel">
+      <div class="sheet-title"><span>CREAR PERFIL PERSONALIZADO</span></div>
+      <form class="feature-form" id="routineForm">
+        <input class="field" id="routineName" maxlength="24" placeholder="Nombre de la rutina" aria-label="Nombre de la rutina">
+        <select class="field" id="routineProfile" aria-label="Perfil base"><option value="normal">Normal</option><option value="workshop">Taller</option><option value="study">Estudio</option><option value="night">Noche</option><option value="driving">Conducción</option><option value="focus">Concentración</option></select>
+        <button class="primary" type="submit">Guardar rutina</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== CONDUCCIÓN ===== -->
+  <section class="view section-view" id="view-driving">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">MODO CONDUCCIÓN</span></div>
+    <div class="driving-shell">
+      <div class="driving-status"><strong>JARVIS DRIVE</strong><p id="drivingStatusText">Interfaz simplificada para reducir distracciones. Usá los controles solo cuando el vehículo esté detenido.</p></div>
+      <button class="driving-control primary-drive" id="drivingMicBtn" type="button">🎙 HABLAR CON JARVIS</button>
+      <div class="driving-grid">
+        <button class="driving-control" id="drivingWakeBtn" type="button">ACTIVAR PALABRA CLAVE</button>
+        <button class="driving-control" id="drivingMapsBtn" type="button">ABRIR MAPAS</button>
+        <button class="driving-control" id="drivingReadBtn" type="button">LEER ÚLTIMA RESPUESTA</button>
+        <button class="driving-control" id="drivingExitBtn" type="button">SALIR DEL MODO</button>
+      </div>
+      <p class="small-note">No manipules el teléfono mientras conducís. JARVIS no controla el vehículo ni garantiza una operación manos libres continua.</p>
+    </div>
+  </section>
+
+  <!-- ===== NOTIFICACIONES ===== -->
+  <section class="view section-view" id="view-notifications">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CENTRO DE AVISOS</span></div>
+    <div class="section-head"><div class="eyebrow">LECTURA OPCIONAL</div><h1>Notificaciones</h1><p>JARVIS solo puede leer avisos cuando activás expresamente el acceso especial de Android. El contenido se guarda cifrado y no se envía a Groq automáticamente.</p></div>
+    <div class="panel settings-panel">
+      <div class="card-head"><span>ACCESO DE ANDROID</span><strong id="notificationAccessLabel">Verificando…</strong></div>
+      <div class="settings-actions"><button class="primary" id="notificationAccessBtn" type="button">Configurar acceso</button><button class="pill" id="notificationRefreshBtn" type="button">Actualizar</button><button class="pill danger" id="notificationClearBtn" type="button">Borrar avisos</button></div>
+    </div>
+    <div class="panel settings-panel"><div class="card-head"><span>AVISOS RECIENTES</span><span class="status-chip" id="notificationCount">0</span></div><div class="notification-list" id="notificationList"></div></div>
+  </section>
+
+  <!-- ===== SEGURIDAD ===== -->
+  <section class="view section-view" id="view-security">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CENTRO DE SEGURIDAD</span></div>
+    <div class="section-head"><div class="eyebrow">PERMISOS · DATOS · PRIVACIDAD</div><h1>Seguridad</h1><p>Revisá permisos y servicios. Los accesos sensibles se habilitan desde Android, con tu autorización.</p></div>
+    <div class="panel settings-panel"><div class="security-grid" id="securityStatusGrid"></div><div class="settings-actions"><button class="primary" id="securityBubbleBtn" type="button">Activar burbuja flotante</button><button class="pill" id="securityOverlayBtn" type="button">Permiso de superposición</button><button class="pill" id="securityNotificationBtn" type="button">Acceso a notificaciones</button><button class="pill" id="securityAppSettingsBtn" type="button">Ajustes de Android</button></div></div>
+    <div class="notice">La clave Groq se guarda cifrada con Android Keystore. Cada acción del teléfono propuesta por el agente requiere una confirmación propia de Android, y cada paso se aprueba por separado. La captura necesita el permiso del sistema y una revisión antes del envío. El micrófono puntual y la escucha continua muestran una confirmación de Android; la escucha continua mantiene una notificación para detenerla. Los avisos quedan locales y solo se envían si pedís un resumen con IA; los recuerdos solo se comparten si activás esa opción. Las consultas usan filtros de proveedor de Groq (sin proveedores que recopilan datos y con rutas ZDR); esto puede dejar algunos modelos sin disponibilidad. Para excluir también la retención de seguridad, configurá “ZDR only” en la privacidad de tu cuenta Groq. El reconocimiento de voz de Android puede usar su propio proveedor de red.</div>
+  </section>
+
+</div>
+
+<!-- ===== PANEL DESLIZABLE (más opciones) ===== -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<aside class="sheet" id="sheet" aria-label="Más opciones" aria-hidden="true">
+  <div class="sheet-grab"></div>
+  <div class="sheet-title"><span>ACCESOS RÁPIDOS</span></div>
+  <div class="launcher" aria-label="Aplicaciones y accesos">
+    <button class="launch-tile" data-action="youtube" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></span><b>YouTube</b></button>
+    <button class="launch-tile" data-action="google" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg></span><b>Google</b></button>
+    <button class="launch-tile" data-action="maps" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><b>Mapas</b></button>
+    <button class="launch-tile" data-action="whatsapp" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><path d="M5 19l1.2-3A8 8 0 1 1 9 18.2z"/><path d="M9 9c.8 2.3 2.2 3.7 4.7 4.7"/></svg></span><b>WhatsApp</b></button>
+    <button class="launch-tile" data-action="gmail" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><b>Gmail</b></button>
+    <button class="launch-tile" data-action="calendar" type="button"><span class="launch-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 14h3M8 17h6"/></svg></span><b>Agenda</b></button>
+  </div>
+
+  <div class="sheet-title"><span>VOZ</span></div>
+  <div class="quick-row">
+    <button type="button" id="wakeToggleBtn" class="pill wake-chip">PALABRA CLAVE · DESACTIVADA</button>
+    <button type="button" class="pill" data-view="tasks">✓ TAREAS</button>
+    <button type="button" class="pill" data-view="actions">⌘ ACCIONES</button>
+    <button type="button" class="pill" data-view="dashboard">▦ PANEL</button>
+    <button type="button" class="pill" data-view="settings">⚙ AJUSTES</button>
+    <button type="button" class="pill" id="screenViewBtn">▣ VER PANTALLA</button>
+    <button type="button" class="pill" data-view="memory">◈ MEMORIA <span id="memorySubcount">0</span></button>
+    <button type="button" class="pill" data-view="agent">✦ AGENTE</button>
+    <button type="button" class="pill" data-view="routines">⟳ RUTINAS</button>
+    <button type="button" class="pill" data-view="driving">▣ CONDUCCIÓN</button>
+    <button type="button" class="pill" data-view="notifications">◉ AVISOS</button>
+    <button type="button" class="pill" data-view="security">◆ SEGURIDAD</button>
+  </div>
+  <p class="voice-line"><strong id="voiceChip">MICRÓFONO LISTO</strong> · ESPAÑOL ARGENTINO</p>
+
+  <section id="timerPanel" style="margin-top:14px">
+    <div class="sheet-title" style="margin-top:0"><span>TEMPORIZADORES ACTIVOS</span></div>
+    <div class="panel"><div class="timer-list" id="timerList"></div>
+    <button class="side-action" id="addTimerBtn" type="button">Crear temporizador por voz</button></div>
+  </section>
+
+  <div class="sheet-title"><span>ORDEN ESCRITA</span><span class="status-chip">TEXTO + VOZ</span></div>
+  <form class="command-composer" id="textCommandForm"><input class="field" id="messageInput" maxlength="600" placeholder="Escribí una orden o pregunta" aria-label="Orden escrita" autocomplete="off"><button class="primary" type="submit">Enviar</button></form>
+  <p class="command-hint">Ejemplos: <strong>analizar pantalla</strong>, <strong>crear temporizador 5 minutos café</strong>, <strong>recordar que mañana tengo reunión</strong>, <strong>buscar en Google clima</strong>.</p>
+
+  <div class="sheet-title"><span>HISTORIAL</span><span id="chatCount" class="status-chip">Voz</span></div>
+  <input class="field chat-search" id="chatSearch" type="search" maxlength="100" placeholder="Buscar en conversaciones" aria-label="Buscar en conversaciones">
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+</aside>
+
+<div id="miniFloatingBubble" class="mini-floating" hidden><button id="miniFloatingMic" type="button" aria-label="Hablar con mini JARVIS"><span class="mini-core"><i></i></span><small>J</small></button><span class="mini-hint">MINI JARVIS · SOLO EN LA APP</span></div>
+
+<div class="screen-review-overlay" id="screenReviewOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="screenReviewTitle">
+  <section class="screen-review-card">
+    <div class="screen-review-kicker">CONTROL DE PRIVACIDAD · CAPTURA PUNTUAL</div>
+    <h2 id="screenReviewTitle">Revisá antes de enviar</h2>
+    <p>Esta es la imagen que JARVIS capturó con tu autorización. Todavía no se envió a Groq.</p>
+    <div class="screen-review-image-wrap"><img id="screenReviewImage" class="screen-review-image" alt="Vista previa temporal de la pantalla compartida"></div>
+    <div class="screen-review-warning">Al tocar «Enviar a Groq» saldrán del teléfono la imagen, tu pregunta y los últimos mensajes del chat. También se enviarán recuerdos relevantes si activaste esa opción. Revisá que no aparezcan contraseñas, códigos, datos bancarios ni información privada.</div>
+    <div class="screen-review-actions">
+      <button type="button" class="screen-review-cancel" id="screenReviewCancel">Cancelar y borrar</button>
+      <button type="button" class="screen-review-send" id="screenReviewSend">Enviar a Groq</button>
+    </div>
+  </section>
+</div>
+
+
+<!-- Configuración inicial: solo se muestra la primera vez -->
+<div class="setup-overlay" id="setupOverlay" aria-modal="true" role="dialog" aria-labelledby="setupTitle">
+  <div class="setup-card">
+    <div class="setup-brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M24 8 37 33H11zM17 27l7 10 7-10"/></svg></div><div><div class="brand-name">JARVIS</div><small>ASISTENTE DE INICIALIZACIÓN DEL SISTEMA</small></div></div>
+    <div class="setup-progress" id="setupProgress"><span class="on"></span><span></span><span></span><span></span></div>
+    <section class="setup-step active" data-setup-step="0">
+      <div class="setup-kicker">01 / IDENTIDAD</div><h1 id="setupTitle">Bienvenido a tu sistema.</h1><p>Antes de iniciar, voy a personalizar la experiencia. ¿Cómo querés que te llame?</p>
+      <label class="setup-label" for="guestNameInput">NOMBRE DEL HUÉSPED</label><input class="setup-input" id="guestNameInput" maxlength="28" placeholder="Tu nombre" autocomplete="given-name">
+      <div class="setup-note"><span class="tick">✦</span><span>Este nombre se utiliza para saludarte. No se envía a Groq como dato de cuenta.</span></div>
+    </section>
+    <section class="setup-step" data-setup-step="1">
+      <div class="setup-kicker">02 / INTELIGENCIA ARTIFICIAL</div><h1>Conectemos Groq.</h1><p>La clave API habilita las respuestas inteligentes de JARVIS. Se guardará cifrada en el almacenamiento seguro de Android.</p>
+      <label class="setup-label" for="setupGroqKey">CLAVE API DE GROQ</label><input class="setup-input" id="setupGroqKey" type="password" maxlength="256" placeholder="Pegá tu clave gsk_…" autocomplete="off" spellcheck="false">
+      <label class="setup-label" for="setupGroqModel">MODELO</label><input class="setup-input" id="setupGroqModel" maxlength="120" value="openai/gpt-oss-120b" placeholder="openai/gpt-oss-120b" autocomplete="off" spellcheck="false"><p class="small-note">Podés dejar GPT-OSS 120B, el modelo recomendado. El plan gratuito de Groq tiene límites por minuto y por día.</p>
+      <div class="setup-note"><span class="tick">✓</span><span>La clave se entrega al almacenamiento nativo cifrado y no se guarda en el historial ni en la memoria de la interfaz. No la compartas por chat ni la subas a GitHub; configurá un límite de gasto en Groq.</span></div>
+      <a class="setup-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Obtener una clave en Groq ↗</a>
+      <p id="setupGroqStatus" class="small-note" style="margin-top:10px">Necesitás conexión a Internet para consultar Groq.</p>
+    </section>
+    <section class="setup-step" data-setup-step="2">
+      <div class="setup-kicker">03 / PERSONALIZACIÓN</div><h1>Adaptá JARVIS a tu gusto.</h1><p>Elegí cómo querés que se comporte. Estas preferencias se pueden aplicar desde el primer momento.</p>
+      <label class="setup-label" for="setupStyle">ESTILO DEL ASISTENTE</label><select class="setup-select" id="setupStyle"><option value="Profesional">Profesional · preciso y ordenado</option><option value="Cercano">Cercano · natural y amigable</option><option value="Directo">Directo · respuestas breves</option></select>
+      <label class="setup-label">VOZ Y PRIVACIDAD</label>
+      <label class="setup-check"><input id="setupVoice" type="checkbox" checked> <span>JARVIS responde en voz alta en español argentino</span></label>
+      <label class="setup-check"><input id="setupMemory" type="checkbox"> <span>Permitir que Groq use recuerdos relevantes cuando se los pida</span></label>
+      <label class="setup-label" for="wakePhraseInput">PALABRA CLAVE PERSONAL</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
+      <label class="setup-check"><input id="wakeOnStart" type="checkbox"> <span>Activar escucha de palabra clave cuando abra JARVIS</span></label>
+      <p class="small-note">La escucha usa el micrófono y Android puede mostrar una notificación mientras está activa. Podés apagarla desde la pantalla principal.</p>
+      <label class="setup-label" for="setupVoiceRate">VELOCIDAD DE LA VOZ</label><select class="setup-select" id="setupVoiceRate"><option value="0.9">Tranquila</option><option value="1" selected>Natural</option><option value="1.12">Rápida</option></select>
+    </section>
+    <section class="setup-step" data-setup-step="3">
+      <div class="setup-kicker">04 / SISTEMA PREPARADO</div><h1>Todo listo para iniciar.</h1><p>Revisá tu configuración. Al pulsar iniciar, el asistente de configuración desaparecerá y se abrirá el panel principal de JARVIS.</p>
+      <div class="setup-summary" id="setupSummary"><b>Huésped:</b> —<br><b>IA:</b> Groq<br><b>Estilo:</b> Profesional<br><b>Voz:</b> Activada<br><b>Interfaz:</b> Red neuronal holográfica</div>
+      <div class="setup-note"><span class="tick">✓</span><span>Podrás dar órdenes con el botón del micrófono o usando tu palabra clave, si activás la escucha. Android solicitará el permiso del micrófono cuando lo uses.</span></div>
+    </section>
+    <div class="setup-steps-actions"><button class="setup-back" id="setupBack" type="button" hidden>Volver</button><button class="setup-next" id="setupNext" type="button">Continuar</button></div>
+  </div>
+</div>
+
+<script src="core.js" defer></script><script src="actioncore.js" defer></script><script src="app.js" defer></script><script src="agent.js" defer></script>
+<script src="ui-effects.js" defer></script><script src="pro.js" defer></script><script src="min.js" defer></script>
+</body>
+</html>
