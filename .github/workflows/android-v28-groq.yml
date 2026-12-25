@@ -1,4 +1,4 @@
-name: JARVIS Verde 2.9 — APK con Groq y Proyectos
+name: JARVIS Verde 2.9.1 — Groq e interfaz unificada
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Compilar JARVIS Verde 2.8 (Groq)
+    name: Compilar JARVIS Verde 2.9.1 (Groq)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -70,10 +70,10 @@ jobs:
           ls -lh "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
 
-      - name: Publicar APK de JARVIS Verde 2.8 Groq
+      - name: Publicar APK de JARVIS Verde 2.9.1 Groq
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-VERDE-2.8-GROQ-DEBUG
+          name: JARVIS-VERDE-2.9.1-GROQ-DEBUG
           path: |
             jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk
             jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk.sha256

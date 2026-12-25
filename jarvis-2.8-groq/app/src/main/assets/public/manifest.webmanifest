@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "JARVIS Verde 2.6 - ASTRA Red Reactor",
-  "short_name": "JARVIS 2.6",
-  "description": "JARVIS con launcher reactor rojo, accesos interactivos y Groq.",
+  "name": "JARVIS Verde 2.9.1 - Interfaz unificada",
+  "short_name": "JARVIS 2.9",
+  "description": "JARVIS con interfaz verde unificada, voz, memoria y Groq.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",
@@ -13,7 +13,7 @@
   ],
   "orientation": "any",
   "background_color": "#03070d",
-  "theme_color": "#03070d",
+  "theme_color": "#0a0b11",
   "icons": [
     {
       "src": "icons/jarvis-192.png",

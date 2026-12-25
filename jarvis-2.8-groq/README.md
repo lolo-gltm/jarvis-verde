@@ -1,8 +1,8 @@
-# JARVIS Verde 2.9 — Proyectos del teléfono
+# JARVIS Verde 2.9.1 — Proyectos e interfaz unificada
 
-**Versión Android:** `versionCode = 30`, `versionName = 2.9.0-proyectos`.
+**Versión Android:** `versionCode = 31`, `versionName = 2.9.1-interfaz-unificada`.
 
-Nueva pantalla **Proyectos** (menú ⌥ PROYECTOS, o decile "abrí mis proyectos"):
+Botones unificados con la identidad visual del inicio: fondo oscuro, acentos verde esmeralda, estados de foco/selección consistentes y controles táctiles simplificados.\n\nNueva pantalla **Proyectos** (menú ⌥ PROYECTOS, o decile "abrí mis proyectos"):
 
 - **Abrir archivo** o **Abrir carpeta** con el selector de Android. JARVIS solo ve lo que elegís; el permiso queda guardado y los últimos proyectos aparecen en *Recientes*.
 - El archivo completo (hasta 64 MB) queda en memoria nativa. A Groq solo viaja un mapa del archivo y las líneas que el modelo pide con `LEER 120-260` o `BUSCAR_TEXTO: algo`. Los bloques en base64 (imágenes, sonidos, juegos incrustados) y las líneas gigantes se omiten.

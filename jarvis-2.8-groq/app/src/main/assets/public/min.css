@@ -88,3 +88,78 @@ body.ui-min.pro-has-tabs .view{padding-bottom:96px}
 .m-diag small{display:block;color:#b7b9c4;margin:5px 0;word-break:break-word}
 .m-diag button{margin:10px 8px 0 0;padding:11px 14px;border-radius:14px;border:1px solid #2a2d3e;background:#161823;color:#f2f2f6}
 .m-menu{max-height:65vh;overflow-y:auto}.m-diag-card small{white-space:pre-wrap;font-size:14px}
+
+
+/* JARVIS 2.9.1 — botones unificados con la identidad visual de la pantalla de inicio. */
+body.ui-min{
+  --m-acc:#00f59b;--m-acc2:#7dffc9;--m-glow:rgba(0,245,155,.20);
+  --m-button-line:rgba(0,245,155,.30);
+  --m-button-surface:linear-gradient(180deg,rgba(0,245,155,.11),rgba(13,29,25,.78));
+}
+body.ui-min button{font-family:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .16s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease,color .18s ease,filter .18s ease}
+body.ui-min .pill,body.ui-min .primary,body.ui-min .back-btn,body.ui-min .filter,body.ui-min .wake-chip,body.ui-min .side-action,body.ui-min .screen-review-cancel,body.ui-min .screen-review-send{
+  min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;
+  border:1px solid var(--m-button-line);border-radius:999px;background:var(--m-button-surface);color:#e8fff6;
+  font-size:12px;font-weight:650;letter-spacing:.02em;line-height:1.2;text-transform:none;text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 4px 14px rgba(0,0,0,.2)
+}
+body.ui-min .primary,body.ui-min .screen-review-send{
+  color:#04130e;border-color:rgba(150,255,214,.78);
+  background:linear-gradient(135deg,#a5ffdc 0%,#00f59b 56%,#00bd79 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 5px 18px rgba(0,245,155,.24);font-weight:800
+}
+body.ui-min .pill.danger{color:#ffdce1;border-color:rgba(255,112,135,.38);background:linear-gradient(180deg,rgba(104,28,44,.42),rgba(35,13,21,.78));box-shadow:0 4px 14px rgba(0,0,0,.2)}
+body.ui-min .pill.active,body.ui-min .filter.active,body.ui-min .filter[aria-pressed="true"],body.ui-min .wake-chip.active,body.ui-min .wake-chip[aria-pressed="true"]{
+  color:#04130e;border-color:rgba(150,255,214,.8);background:linear-gradient(135deg,#a5ffdc,#00d98a);box-shadow:0 0 18px rgba(0,245,155,.2)
+}
+body.ui-min .pill:hover:not(:disabled),body.ui-min .back-btn:hover:not(:disabled),body.ui-min .filter:hover:not(:disabled),body.ui-min .wake-chip:hover:not(:disabled),body.ui-min .side-action:hover:not(:disabled),body.ui-min .screen-review-cancel:hover:not(:disabled){
+  border-color:rgba(0,245,155,.72);box-shadow:0 0 18px rgba(0,245,155,.13)
+}
+body.ui-min .primary:hover:not(:disabled),body.ui-min .screen-review-send:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 7px 22px rgba(0,245,155,.32)}
+body.ui-min .pill:active:not(:disabled),body.ui-min .primary:active:not(:disabled),body.ui-min .back-btn:active:not(:disabled),body.ui-min .filter:active:not(:disabled),body.ui-min .side-action:active:not(:disabled),body.ui-min .screen-review-actions button:active:not(:disabled){transform:scale(.97)}
+body.ui-min button:focus-visible{outline:2px solid #7dffc9;outline-offset:3px;box-shadow:0 0 0 5px rgba(0,245,155,.13)}
+body.ui-min button:disabled{opacity:.46;filter:saturate(.45);cursor:not-allowed;box-shadow:none}
+
+/* Tarjetas clicables y accesos: el mismo acabado oscuro/esmeralda del inicio. */
+body.ui-min .launch-tile,body.ui-min .action-tile,body.ui-min .tool-btn,body.ui-min .project-item,body.ui-min .driving-control{
+  border:1px solid rgba(0,245,155,.22);border-radius:17px;
+  background:linear-gradient(155deg,rgba(0,245,155,.085),rgba(17,28,25,.88) 72%);
+  color:#edf9f3;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18)
+}
+body.ui-min .launch-tile:hover,body.ui-min .action-tile:hover,body.ui-min .tool-btn:hover,body.ui-min .project-item:hover,body.ui-min .driving-control:hover{border-color:rgba(0,245,155,.56);box-shadow:0 0 18px rgba(0,245,155,.12)}
+body.ui-min .launch-tile:active,body.ui-min .action-tile:active,body.ui-min .tool-btn:active,body.ui-min .project-item:active,body.ui-min .driving-control:active{transform:scale(.985)}
+body.ui-min .launch-icon svg,body.ui-min .action-tile .ico svg,body.ui-min .tool-btn strong{color:#00f59b;stroke:#00f59b}
+body.ui-min .project-item{min-height:44px;padding:11px 13px}
+body.ui-min .project-item:focus-visible{outline:2px solid #7dffc9;outline-offset:2px}
+body.ui-min .driving-control{min-height:64px;letter-spacing:.01em}
+body.ui-min .driving-control.primary-drive{color:#04130e;border-color:rgba(150,255,214,.78);background:linear-gradient(135deg,#a5ffdc,#00c982);box-shadow:0 6px 22px rgba(0,245,155,.2)}
+body.ui-min .side-action{width:100%;border-style:solid;text-align:center}
+body.ui-min .screen-review-card{border-color:rgba(0,245,155,.28);background:linear-gradient(165deg,rgba(17,31,27,.98),rgba(8,13,14,.99))}
+body.ui-min .screen-review-kicker{color:#00f59b}
+body.ui-min .screen-review-image-wrap{border-color:rgba(0,245,155,.2)}
+body.ui-min .project-msg.user{background:rgba(0,245,155,.09);border-color:rgba(0,245,155,.22)}
+body.ui-min .project-msg.assistant{background:rgba(14,27,23,.78)}
+body.ui-min .project-edit{border-color:rgba(0,245,155,.2)}
+body.ui-min .project-edit pre.add{background:rgba(0,245,155,.09);color:#bdffe0}
+
+/* Micrófonos, accesos redondos, pestañas y menú rápido. */
+body.ui-min .m-head button,body.ui-min .m-plus,body.ui-min .dock-btn{border:1px solid rgba(0,245,155,.24);background:rgba(15,29,25,.72);color:#e4fff4;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+body.ui-min .m-head button:hover,body.ui-min .m-plus:hover,body.ui-min .dock-btn:hover{border-color:rgba(0,245,155,.62);color:#00f59b;box-shadow:0 0 16px rgba(0,245,155,.12)}
+body.ui-min .m-chip{border-color:rgba(0,245,155,.30);color:#8dffcd;background:rgba(0,245,155,.055);border-radius:999px}
+body.ui-min .m-chip:active{background:rgba(0,245,155,.16)}
+body.ui-min .m-mic{background:linear-gradient(135deg,#a5ffdc,#00d98a 68%,#00a968);color:#03150e;box-shadow:0 0 30px rgba(0,245,155,.28)}
+body.ui-min .m-mic:active{transform:scale(.94)}
+body.ui-min .m-write{color:#c9d7d0}
+body.ui-min .m-write:active{color:#00f59b}
+body.ui-min .m-tab{color:#8b9c93}
+body.ui-min .m-tab.on{color:#00f59b}
+body.ui-min .m-menu{border-color:rgba(0,245,155,.2);background:rgba(17,25,22,.98)}
+body.ui-min .m-menu button{min-height:44px;border-radius:12px;color:#edf9f3}
+body.ui-min .m-menu button:hover,body.ui-min .m-menu button:active{background:rgba(0,245,155,.12);color:#a5ffdc}
+body.ui-min .dock .mic-button{color:#04130e;background:linear-gradient(135deg,#a5ffdc 0%,#00f59b 58%,#00bd79 100%);box-shadow:0 0 0 1px rgba(255,255,255,.24) inset,0 6px 26px rgba(0,245,155,.25)}
+body.ui-min .dock .mic-button.listening{color:#03150e;background:linear-gradient(135deg,#f0fff8,#a5ffdc);box-shadow:0 0 0 3px rgba(0,245,155,.2),0 0 38px rgba(0,245,155,.5)}
+body.ui-min .m-form input:focus{border-color:#00f59b;box-shadow:0 0 0 3px rgba(0,245,155,.1)}
+body.ui-min .setup-check input{border-color:rgba(0,245,155,.36);background:#15241f}
+body.ui-min .setup-check input:checked{background:linear-gradient(90deg,#00bd79,#00f59b);border-color:#a5ffdc;box-shadow:0 0 12px rgba(0,245,155,.32)}
+body.ui-min input[type="checkbox"],body.ui-min input[type="radio"],body.ui-min select{accent-color:#00d98a}
+@media(prefers-reduced-motion:reduce){body.ui-min button{transition:none}}

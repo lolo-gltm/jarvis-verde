@@ -29,11 +29,11 @@ assert.doesNotMatch(`${app}\n${core}\n${effects}`, /\beval\s*\(|new\s+Function\s
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
-assert.match(manifest.name, /2\.[67]/);
-assert.match(sw, /jarvis-shell-v30-proyectos-2-9-0/);
+assert.match(manifest.name, /2\.9\.1/);
+assert.match(sw, /jarvis-shell-v31-2-9-1-unified-buttons/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
-assert.match(gradle, /versionCode = 30/);
-assert.match(gradle, /versionName = \"2\.9\.0-proyectos\"/);
+assert.match(gradle, /versionCode = 31/);
+assert.match(gradle, /versionName = "2\.9\.1-interfaz-unificada"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
@@ -58,6 +58,14 @@ console.log('✓ CSP, ejecución dinámica, manifest y service worker revisados'
 console.log('✓ comandos de abrir compatibles con normalización de tildes');
 console.log('\nPruebas estáticas aprobadas.');
 
+const unified = fs.readFileSync(path.join(root, 'min.css'), 'utf8');
+assert.match(unified, /JARVIS 2\\.9\\.1/);
+assert.match(unified, /body\\.ui-min \\.primary/);
+assert.match(unified, /body\\.ui-min \\.dock \\.mic-button/);
+assert.match(unified, /rgba\\(0,245,155/);
+console.log('✓ botones, acciones, filtros y micrófonos comparten el tema verde de inicio');
+
+
 // JARVIS Astra 2.6 exact red-reactor replica contracts
 const home = html;
 for (const id of ['replicaScreen','replicaWeek','replicaClock','replicaDate','replicaBattery','coreAssistantBtn','replicaSearch','replicaSheetTrigger']) assert.ok(home.includes(`id="${id}"`), `Falta ${id}`);
@@ -66,9 +74,9 @@ for (const action of ['whatsapp','gmail','maps','instagram','facebook','browser'
 assert.ok(!home.includes('jarvis-aster-red-launcher'),'El fondo retirado no debe volver');
 assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
-assert.match(sw, /jarvis-shell-v30-proyectos-2-9-0/);
-assert.match(gradle, /versionCode = 30/);
-assert.match(gradle, /versionName = "2\.9\.0-proyectos"/);
+assert.match(sw, /jarvis-shell-v31-2-9-1-unified-buttons/);
+assert.match(gradle, /versionCode = 31/);
+assert.match(gradle, /versionName = "2\.9\.1-interfaz-unificada"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y accesos conectados');
