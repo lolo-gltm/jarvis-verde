@@ -59,10 +59,10 @@ console.log('✓ comandos de abrir compatibles con normalización de tildes');
 console.log('\nPruebas estáticas aprobadas.');
 
 const unified = fs.readFileSync(path.join(root, 'min.css'), 'utf8');
-assert.match(unified, /JARVIS 2\\.9\\.1/);
-assert.match(unified, /body\\.ui-min \\.primary/);
-assert.match(unified, /body\\.ui-min \\.dock \\.mic-button/);
-assert.match(unified, /rgba\\(0,245,155/);
+assert.match(unified, /JARVIS 2\.9\.1/);
+assert.match(unified, /body\.ui-min \.primary/);
+assert.match(unified, /body\.ui-min \.dock \.mic-button/);
+assert.match(unified, /rgba\(0,245,155/);
 console.log('✓ botones, acciones, filtros y micrófonos comparten el tema verde de inicio');
 
 
