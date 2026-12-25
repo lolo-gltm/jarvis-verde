@@ -2,6 +2,7 @@ package com.jarvisverde.app.ai
 
 import com.jarvisverde.app.security.GroqApiKeyVault
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,8 +18,28 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         val payload = JSONObject(payloadJson)
         val model = normalizeModel(payload.optString("model", DEFAULT_MODEL))
         val requestBody = buildRequest(payload, model)
-        val endpoint = URL(CHAT_COMPLETIONS_URL)
-        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+        var reply = post(key, requestBody)
+        if (reply.status == 429) {
+            // Un solo reintento: se espera lo que pide Groq si es poco; si no, se usa el modelo liviano,
+            // que tiene cupo propio. Las consultas con imagen solo se reintentan con el mismo modelo.
+            val wait = reply.retryAfterSeconds
+            val textOnly = requestBody.getString("model") != DEFAULT_VISION_MODEL
+            if (wait != null && wait in 1..20) {
+                delay(wait * 1000L)
+                reply = post(key, requestBody)
+            } else if (textOnly && requestBody.getString("model") != LIGHT_MODEL) {
+                requestBody.put("model", LIGHT_MODEL).put("reasoning_effort", "low")
+                reply = post(key, requestBody)
+            }
+        }
+        if (reply.status !in 200..299) throw buildHttpError(reply.status, reply.body)
+        extractText(JSONObject(reply.body))
+    }
+
+    private class Reply(val status: Int, val body: String, val retryAfterSeconds: Int?)
+
+    private fun post(key: String, requestBody: JSONObject): Reply {
+        val connection = (URL(CHAT_COMPLETIONS_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             instanceFollowRedirects = false
             connectTimeout = 25_000
@@ -30,19 +51,13 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
             setRequestProperty("Authorization", "Bearer $key")
             setRequestProperty("User-Agent", "JARVIS-Verde-Android/2.8")
         }
-
         try {
-            connection.outputStream.use { output ->
-                output.write(requestBody.toString().toByteArray(Charsets.UTF_8))
-            }
+            connection.outputStream.use { it.write(requestBody.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (responseText.length > MAX_RESPONSE_BODY_CHARS) {
-                throw IllegalStateException("Groq devolvió una respuesta demasiado grande. Probá con un mensaje más corto.")
-            }
-            if (status !in 200..299) throw buildHttpError(status, responseText)
-            extractText(JSONObject(responseText))
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            check(body.length <= MAX_RESPONSE_BODY_CHARS) { "Groq devolvió una respuesta demasiado grande. Probá con un mensaje más corto." }
+            return Reply(status, body, connection.getHeaderField("retry-after")?.toDoubleOrNull()?.let { kotlin.math.ceil(it).toInt() })
         } finally {
             connection.disconnect()
         }
@@ -61,7 +76,8 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         val sourceMessages = payload.optJSONArray("messages") ?: JSONArray()
         val messages = JSONArray()
         val systemText = buildString {
-            append("Sos JARVIS, un asistente personal claro, confiable y cuidadoso. Respondé en español argentino, salvo que el usuario pida otro idioma. No afirmes haber ejecutado acciones que no realizaste. Pedí confirmación para acciones sensibles y explicá límites reales del dispositivo.")
+            append("Sos JARVIS, un asistente personal claro, confiable y cuidadoso. Respondé en español argentino, salvo que el usuario pida otro idioma. No afirmes haber ejecutado acciones que no realizaste. Pedí confirmación para acciones sensibles y explicá límites reales del dispositivo. Hablá con naturalidad, como en una charla: frases cortas, sin relleno ni listas salvo que ayuden. Si la pregunta viene incompleta, deducila del contexto; si sigue ambigua, hacé una sola pregunta.")
+            append("\nFecha y hora del teléfono: ").append(java.text.SimpleDateFormat("EEEE d 'de' MMMM yyyy, HH:mm", java.util.Locale("es", "AR")).format(java.util.Date())).append(".")
             if (payload.optBoolean("agentMode")) {
                 append("\n\nMODO AGENTE (PLANIFICACIÓN, NO EJECUCIÓN): descomponé el objetivo del usuario en pasos concretos, ordenados y verificables. Para cada paso indicá acción, resultado esperado y si necesita confirmación. No digas que abriste apps, enviaste mensajes, cambiaste ajustes, consultaste notificaciones o ejecutaste acciones del teléfono. No intentes obtener credenciales ni solicites contraseñas o códigos. Señalá dependencias y riesgos; esperá la aprobación explícita antes de cualquier acción externa o irreversible. Si el usuario te pide un bloque json con herramientas, entregalo con exactamente ese formato y solo con las herramientas que te listó: la aplicación valida cada paso y lo ejecuta recién cuando el usuario aprueba; vos nunca afirmes que ya se ejecutó.")
             }
@@ -76,7 +92,15 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
 
         var lastUserMessage: JSONObject? = null
         // Only the last dozen chat turns are accepted. Never let web payloads inject extra system prompts.
-        val firstMessage = (sourceMessages.length() - MAX_HISTORY_MESSAGES).coerceAtLeast(0)
+        // Presupuesto de contexto: el plan gratuito limita los tokens por minuto, así que se
+        // conservan los turnos más nuevos que entren.
+        var firstMessage = sourceMessages.length()
+        var used = 0
+        while (firstMessage > 0 && sourceMessages.length() - firstMessage < MAX_HISTORY_MESSAGES) {
+            used += sourceMessages.optJSONObject(firstMessage - 1)?.optString("content").orEmpty().length
+            if (used > MAX_HISTORY_CHARS && firstMessage < sourceMessages.length()) break
+            firstMessage--
+        }
         for (index in firstMessage until sourceMessages.length()) {
             val message = sourceMessages.optJSONObject(index) ?: continue
             val role = when (message.optString("role", "user")) {
@@ -194,6 +218,8 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         private val VISION_MODELS = setOf("qwen/qwen3.8-27b", "meta-models/muse-spark-open")
         private const val MAX_MESSAGE_CHARS = 12_000
         private const val MAX_HISTORY_MESSAGES = 12
+        private const val MAX_HISTORY_CHARS = 12_000
+        const val LIGHT_MODEL = "openai/gpt-oss-20b"
         private const val MAX_RESPONSE_CHARS = 24_000
         private const val MAX_RESPONSE_BODY_CHARS = 1_000_000
         private const val MAX_IMAGE_BASE64_CHARS = 600_000

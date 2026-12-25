@@ -116,6 +116,24 @@ class NativeBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun nextVoice(): String = activity.tts.nextVoice()
+
+    @JavascriptInterface
+    fun startConversation() = activity.startConversation()
+
+    @JavascriptInterface
+    fun stopConversation() = activity.stopConversation()
+
+    @JavascriptInterface
+    fun fetchWeather(city: String) {
+        Thread {
+            val text = runCatching { com.jarvisverde.app.weather.WeatherClient.summary(city) }
+                .getOrElse { "No pude consultar el clima." }
+            activity.callJs("onJarvisNativeWeather", text)
+        }.start()
+    }
+
+    @JavascriptInterface
     fun startVoiceCommand(): String = activity.startVoiceCommand()
 
     @JavascriptInterface

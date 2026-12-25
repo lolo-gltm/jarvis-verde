@@ -15,7 +15,8 @@ import java.util.Locale
 class VoiceCommandController(
     private val activity: Activity,
     private val publishStatus: (active: Boolean, message: String) -> Unit,
-    private val publishResult: (transcript: String) -> Unit
+    private val publishResult: (transcript: String) -> Unit,
+    private val publishLevel: (level: Float) -> Unit = {}
 ) {
     private var recognizer: SpeechRecognizer? = null
 
@@ -44,7 +45,7 @@ class VoiceCommandController(
         speech.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = publishStatus(true, "Hablá ahora.")
             override fun onBeginningOfSpeech() = publishStatus(true, "Te estoy escuchando.")
-            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onRmsChanged(rmsdB: Float) = publishLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() = publishStatus(true, "Procesando lo que dijiste.")
             override fun onError(error: Int) {

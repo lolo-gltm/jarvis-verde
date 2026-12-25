@@ -1,9 +1,6 @@
 /* JARVIS — interfaz MINIMAL: capa que espeja el chat real y delega en los controles existentes. */
 (function(){
   'use strict';
-  var KEY='jarvis-ui-theme';
-  function pref(){ try{ return localStorage.getItem(KEY)||'min'; }catch(e){ return 'min'; } }
-  function setPref(v){ try{ localStorage.setItem(KEY,v); }catch(e){} }
   var $=function(id){ return document.getElementById(id); };
   var ic={
     clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -42,7 +39,7 @@
       '<form class="m-form" id="mForm"><input id="mIn" maxlength="600" placeholder="Escribí una orden o pregunta" aria-label="Escribir" autocomplete="off"><button type="submit" aria-label="Enviar">➤</button></form>'+
       '<button class="m-write" id="mWrite">'+s('kb')+'<span>Escribir</span></button>'+
       '<div class="m-actions"><button class="m-mic" id="mMic" aria-label="Hablar con JARVIS">'+s('mic')+'</button><button class="m-plus" id="mPlus" aria-label="Más opciones">'+s('plus')+'</button></div>'+
-      '<div class="m-menu" id="mMenu"><button data-a="new">Nueva conversación</button><button data-a="sum">Resumen del día</button><button data-a="tasks">Tareas</button><button data-a="memory">Memoria</button><button data-a="agent">Modo agente</button><button data-a="theme">Cambiar a interfaz ASTRA</button></div>'+
+      '<div class="m-menu" id="mMenu"><button data-a="diag">Diagnóstico JARVIS</button><button data-a="photo">Analizar una foto</button><button data-a="voice">Cambiar voz</button><button data-a="new">Nueva conversación</button><button data-a="conv">Conversación continua</button><button data-a="morning">Buenos días (con clima)</button><button data-a="wa">WhatsApp</button><button data-a="maps">Maps</button><button data-a="music">Música</button><button data-a="sum">Resumen del día</button><button data-a="tasks">Tareas</button><button data-a="memory">Memoria</button><button data-a="agent">Modo agente</button></div>'+
       '<nav class="m-tabs" id="mTabs" aria-label="Navegación">'+tabsHtml()+'</nav>';
     document.body.appendChild(root);
     var g=document.createElement('nav'); g.className='m-tabs global'; g.id='mTabsG'; g.setAttribute('aria-label','Navegación'); g.innerHTML=tabsHtml(); document.body.appendChild(g);
@@ -62,8 +59,8 @@
   function wire(){
     $('mHist').onclick=function(){ click('#sheetBtn'); };
     $('mSet').onclick=function(){ goto('settings'); };
-    $('minOrb').onclick=function(){ click('#micBtn'); };
-    $('mMic').onclick=function(){ click('#micBtn'); };
+    $('minOrb').onclick=interrupt;
+    $('mMic').onclick=interrupt;
     $('mSum').onclick=function(){ goto('dashboard'); setTimeout(function(){ click('#buildDailyBriefing'); },250); };
     $('mWrite').onclick=function(){ typing=true; root.classList.add('typing'); setTimeout(function(){ $('mIn').focus(); },30); };
     $('mForm').onsubmit=function(e){ e.preventDefault(); var v=$('mIn').value; $('mIn').value=''; root.classList.remove('typing'); document.body.classList.remove('min-fresh'); send(v); };
@@ -74,11 +71,117 @@
       var b=e.target.closest('button'); if(!b) return; var a=b.dataset.a;
       if(a==='new'){ document.body.classList.add('min-fresh'); render(); }
       else if(a==='sum') $('mSum').click();
-      else if(a==='theme'){ setTheme('astra'); }
+      else if(a==='diag') diagnostics();
+      else if(a==='photo') photo();
+      else if(a==='voice'){ var v=window.JarvisNative.nextVoice(); note(v); window.JarvisNative.speakText('Así suena mi voz. '+v,1); }
+      else if(a==='conv') conversation();
+      else if(a==='morning') morning();
+      else if(a==='wa') shortcut('whatsapp');
+      else if(a==='maps') shortcut('maps');
+      else if(a==='music'){ send('abrir spotify'); goto('actions'); }
       else goto(a);
     };
     root.addEventListener('click',tabClick); $('mTabsG').addEventListener('click',tabClick);
     $('mLog').addEventListener('click',function(e){ var c=e.target.closest('.m-chip'); if(c) send(c.dataset.q); });
+  }
+  var talking=false, level=0, wantCity='';
+  function native(name){ return window.JarvisNative&&typeof window.JarvisNative[name]==='function'; }
+  function note(t){ var st=$('mState'); if(st) st.textContent=t; }
+  function shortcut(n){ click('[data-launcher-action="'+n+'"]'); goto('actions'); }
+  function conversation(){
+    if(!native('startConversation')){ alert('La conversación continua necesita la app recompilada.'); return; }
+    if(talking) window.JarvisNative.stopConversation(); else window.JarvisNative.startConversation();
+  }
+  window.onJarvisNativeConversation=function(on){ talking=!!on; };
+  window.onJarvisNativeRms=function(v){ level=Number(v)||0; };
+  function morning(){
+    send('resumen del dia');
+    if(!native('fetchWeather')) return;
+    try{ wantCity=localStorage.getItem('jarvis-city')||''; }catch(e){}
+    if(!wantCity){ wantCity=(prompt('¿De qué ciudad querés el clima?')||'').trim(); try{ localStorage.setItem('jarvis-city',wantCity); }catch(e){} }
+    if(wantCity) window.JarvisNative.fetchWeather(wantCity);
+  }
+  window.onJarvisNativeWeather=function(text){
+    var bat=$('replicaBattery'), full=String(text)+(bat&&/\d/.test(bat.textContent)?' Batería al '+bat.textContent+'.':'');
+    note(full);
+    var day=readMsgs().filter(function(m){return !m.me;}).pop(); if(day) full=day.text+' '+full;
+    if(native('speakText')) window.JarvisNative.speakText(full,1);
+  };
+  /* vuelve a escuchar cuando terminó la respuesta */
+  var quiet=0;
+  setInterval(function(){
+    if(!talking){ quiet=0; return; }
+    var c=document.body.classList;
+    if(c.contains('listening')||c.contains('thinking')||c.contains('speaking')){ quiet=0; return; }
+    if(++quiet>=4){ quiet=0; window.JarvisNative.startVoiceCommand(); }
+  },600);
+  window.addEventListener('offline',function(){ note('Sin internet: linterna, alarmas y temporizadores siguen disponibles.'); });
+  window.addEventListener('online',function(){ note(''); });
+  function interrupt(){
+    if(document.body.classList.contains('speaking')){ try{ window.JarvisNative.stopSpeaking(); }catch(e){} document.body.classList.remove('speaking'); }
+    click('#micBtn');
+  }
+  function store(k,d){ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } }
+  function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function usage(){ var u=store('jarvis-usage',{}), day=new Date().toDateString(); return u.day===day?u:{day:day,ok:0,fail:0}; }
+  var testing=null;
+  function track(){
+    var next=window.onJarvisNativeAIResult;
+    window.onJarvisNativeAIResult=function(id,json){
+      var r={}; try{ r=JSON.parse(json); }catch(e){}
+      var u=usage(); u[r.ok?'ok':'fail']++; save('jarvis-usage',u);
+      if(!r.ok){ var l=store('jarvis-errors',[]); l.unshift(new Date().toLocaleString('es-AR')+' · '+String(r.error||'Respuesta inválida').replace(/gsk_[\w-]+/g,'[clave oculta]').slice(0,160)); save('jarvis-errors',l.slice(0,5)); }
+      if(testing&&String(id)===testing.id){ testing.done(r); testing=null; return; }
+      if(next) next(id,json);
+    };
+  }
+  function read(name){ try{ return JSON.parse(window.JarvisNative[name]()); }catch(e){ return null; } }
+  function diagnostics(){
+    var old=$('mDiag'); if(old) old.remove();
+    var sys=read('systemStatus')||{}, key=read('groqKeyStatus')||{}, u=usage();
+    function yes(v){ return v===true?'Sí':v===false?'No':'Sin dato'; }
+    var mem=($('memoryCount')&&$('memoryCount').textContent)||'0';
+    var rows=[['Versión',sys.versionName||'Sin dato'],['Clave de Groq',yes(key.configured)],['Modelo de texto',($('groqModel')&&$('groqModel').value)||'openai/gpt-oss-120b'],['Modelo de visión','qwen/qwen3.8-27b'],['Internet',yes(navigator.onLine)],['Reconocimiento de voz',native('startVoiceCommand')?'Disponible en la app':'No disponible'],['Voz hablada',native('speakText')?'Disponible en la app':'No disponible'],['Micrófono permitido',yes(sys.micGranted)],['Recuerdos guardados',String(mem)],['Agente',window.JarvisAgent?'Cargado':'No cargado'],['Consultas hoy',u.ok+' bien, '+u.fail+' con error']];
+    var errs=store('jarvis-errors',[]);
+    var d=document.createElement('div'); d.id='mDiag'; d.className='m-diag';
+    d.innerHTML='<div class="m-diag-card"><h2>Diagnóstico JARVIS</h2>'+rows.map(function(r){return '<p><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></p>';}).join('')+'<h3>Últimos errores</h3>'+(errs.length?errs.map(function(e){return '<small>'+esc(e)+'</small>';}).join(''):'<small>Ninguno registrado.</small>')+'<small id="mTestOut"></small><div><button id="mTest">Probar Groq (usa 1 consulta)</button><button id="mClose">Cerrar</button></div></div>';
+    document.body.appendChild(d);
+    $('mClose').onclick=function(){ d.remove(); };
+    $('mTest').onclick=function(){
+      var out=$('mTestOut');
+      if(!native('askGroq')){ out.textContent='Solo funciona en la app.'; return; }
+      out.textContent='Probando…';
+      testing={id:'diag-'+Date.now(),done:function(r){ out.textContent=r.ok?'Groq respondió correctamente.':'Falló: '+String(r.error||'').slice(0,160); }};
+      window.JarvisNative.askGroq(JSON.stringify({requestId:testing.id,messages:[{role:'user',content:'Respondé solo: ok'}],maxTokens:256}));
+    };
+  }
+  function card(title,text){
+    var old=$('mCard'); if(old) old.remove();
+    var d=document.createElement('div'); d.id='mCard'; d.className='m-diag';
+    d.innerHTML='<div class="m-diag-card"><h2>'+esc(title)+'</h2><small>'+esc(text)+'</small><div><button>Cerrar</button></div></div>';
+    d.querySelector('button').onclick=function(){ d.remove(); try{ window.JarvisNative.stopSpeaking(); }catch(e){} };
+    document.body.appendChild(d);
+  }
+  function photo(){
+    var f=document.createElement('input'); f.type='file'; f.accept='image/*';
+    f.onchange=function(){
+      var file=f.files&&f.files[0]; if(!file) return;
+      var img=new Image(), rd=new FileReader();
+      img.onerror=function(){ card('Foto','No pude abrir esa imagen.'); };
+      img.onload=function(){
+        var side=1280, data='';
+        do{ var k=Math.min(1,side/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+            c.getContext('2d').drawImage(img,0,0,c.width,c.height); data=c.toDataURL('image/jpeg',.75).split(',')[1]; side=Math.round(side*.75); }while(data.length>590000&&side>200);
+        var q=prompt('¿Qué querés saber de la foto? (se envía a Groq)','Describí lo que ves y leé el texto si hay.');
+        if(q===null) return;
+        card('Foto','Analizando…');
+        testing={id:'diag-'+Date.now(),done:function(r){ card('Foto',r.ok?r.text:'Falló: '+String(r.error||'').slice(0,200)); if(r.ok&&native('speakText')) window.JarvisNative.speakText(String(r.text).slice(0,900),1); }};
+        window.JarvisNative.askGroq(JSON.stringify({requestId:testing.id,messages:[{role:'user',content:q||'Describí la foto.'}],screenImage:{mimeType:'image/jpeg',data:data},maxTokens:1024}));
+      };
+      rd.onload=function(){ img.src=rd.result; };
+      rd.readAsDataURL(file);
+    };
+    f.click();
   }
   function tabClick(e){ var b=e.target.closest('.m-tab'); if(b) goto(b.dataset.t); }
 
@@ -134,18 +237,20 @@
       var c=document.body.classList, target=c.contains('listening')?1:c.contains('thinking')?.7:c.contains('speaking')?.85:0;
       energy+=(target-energy)*.06;
       ang+=reduce?0:(.004+energy*.012);
-      var W=cv.width, R=W*.40*(1+Math.sin(t/260)*.03*energy);
+      level*=.92;
+      var W=cv.width, R=W*.40*(1+Math.sin(t/260)*.03*energy+level*.12);
       cx.clearRect(0,0,W,W);
       var ca=Math.cos(ang), sa=Math.sin(ang);
       for(var i=0;i<N;i++){
         var p=pts[i], x=p[0]*ca+p[2]*sa, z=-p[0]*sa+p[2]*ca, y=p[1];
         var wob=1+energy*.07*Math.sin(t/180+p[3]*12);
         var sx=W/2+x*R*wob, sy=W/2+y*R*wob, d=(z+1)/2;
-        cx.globalAlpha=.25+.75*d; cx.fillStyle='#f4f4fb';
+        cx.globalAlpha=.25+.75*d; cx.fillStyle=c.contains('listening')?'#00f59b':c.contains('thinking')?'#7ad9c0':c.contains('speaking')?'#9dffc4':'#f4f4fb';
         cx.beginPath(); cx.arc(sx,sy,(.9+d*1.9)*(W/480)*1.1,0,6.283); cx.fill();
       }
+      if(energy>.05){ cx.strokeStyle='#00f59b'; cx.lineWidth=2; for(var w=0;w<3;w++){ var q=(t/1400+w/3)%1; cx.globalAlpha=(1-q)*.5*energy; cx.beginPath(); cx.arc(W/2,W/2,W*(.41+q*.085+level*.02),0,6.283); cx.stroke(); } }
       cx.globalAlpha=1;
-      var st=$('mState'); if(st){ var tx=stateText(); if(st.textContent!==tx) st.textContent=tx; }
+      var st=$('mState'); if(st){ var tx=stateText(); if(tx!==st.dataset.tx){ st.dataset.tx=tx; st.textContent=tx; } }
     }
     requestAnimationFrame(draw);
   }
@@ -157,23 +262,19 @@
     document.body.classList.toggle('min-home-on',home);
     var tabs=document.querySelectorAll('.m-tab');
     for(var i=0;i<tabs.length;i++){ tabs[i].classList.toggle('on',tabs[i].dataset.t===v); }
-    var th=$('mMenu')&&$('mMenu').querySelector('[data-a=theme]'); if(th) th.textContent='Cambiar a interfaz ASTRA';
     if(on) render();
   }
-  function setTheme(v){
-    setPref(v); document.body.classList.toggle('ui-min',v==='min'); sync();
-    var b=document.querySelectorAll('[data-ui]'); for(var i=0;i<b.length;i++) b[i].setAttribute('aria-pressed',b[i].dataset.ui===v?'true':'false');
-  }
-  function settingsSwitch(){
-    var host=document.getElementById('saveProfileBtn'); if(!host||document.getElementById('uiSwitch')) return;
-    var d=document.createElement('div'); d.id='uiSwitch'; d.innerHTML='<label class="setup-label">INTERFAZ</label><div class="ui-switch"><button type="button" class="pill" data-ui="min">Minimal</button><button type="button" class="pill" data-ui="astra">ASTRA</button></div>';
-    host.parentNode.insertBefore(d,host);
-    d.addEventListener('click',function(e){ var b=e.target.closest('[data-ui]'); if(b) setTheme(b.dataset.ui); });
-    setTheme(pref());
-  }
   function init(){
-    build(); initOrb(); settingsSwitch();
-    document.body.classList.toggle('ui-min',pref()==='min');
+    build(); initOrb(); 
+    if(!native('startConversation')){ var cb=root.querySelector('[data-a=conv]'); if(cb) cb.remove(); }
+    track();
+    if(!native('nextVoice')) Array.prototype.forEach.call(root.querySelectorAll('[data-a=photo],[data-a=voice]'),function(b){ b.remove(); });
+    var heard=window.onJarvisNativeDictationResult;
+    window.onJarvisNativeDictationResult=function(t){
+      if(talking&&/^\s*(listo|chau|basta)\b/i.test(String(t||''))){ talking=false; window.JarvisNative.stopConversation(); return; }
+      if(heard) heard(t);
+    };
+    document.body.classList.add('ui-min');
     var mo=new MutationObserver(function(){ sync(); });
     mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
     var cl=$('chatLog'); if(cl) new MutationObserver(render).observe(cl,{childList:true,subtree:true,characterData:true});

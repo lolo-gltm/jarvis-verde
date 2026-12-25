@@ -131,5 +131,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+        <receiver android:name=".widget.JarvisWidget" android:exported="false" android:label="JARVIS">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/jarvis_widget" />
+        </receiver>
     </application>
 </manifest>

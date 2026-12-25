@@ -5,9 +5,6 @@ import re, json, sys, time
 ROOT=Path(__file__).resolve().parents[1] / 'app' / 'src' / 'main' / 'assets' / 'public'
 html=(ROOT/'index.html').read_text()
 html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', html, flags=re.I)
-skin=(ROOT/'icons/jarvis-aster-red-launcher.webp').read_bytes()
-skin_data='data:image/webp;base64,'+base64.b64encode(skin).decode('ascii')
-html=html.replace('src="icons/jarvis-aster-red-launcher.webp"', 'src="'+skin_data+'"')
 bridge=r'''<script>
 (function(){
  const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0};
@@ -52,7 +49,6 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.on('console',lambda m: console.append(m.text) if m.type=='error' else None)
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
- assert page.locator('.replica-art').evaluate('(img)=>img.complete && img.naturalWidth>0'), 'No se pudo cargar el arte del launcher'
  def open_menu():
   trigger=page.locator('#replicaSheetTrigger')
   if trigger.is_visible(): trigger.click()

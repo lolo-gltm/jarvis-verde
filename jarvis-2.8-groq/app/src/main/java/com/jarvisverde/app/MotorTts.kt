@@ -38,6 +38,8 @@ class MotorTts(
             }
         }
         initialized = true
+        val saved = appContext.getSharedPreferences("jarvis_voice", Context.MODE_PRIVATE).getString("name", null)
+        if (saved != null) runCatching { tts.voices?.firstOrNull { it.name == saved }?.let { tts.voice = it } }
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = publishStatus("speaking", "")
             override fun onDone(utteranceId: String?) = publishStatus("done", "")
@@ -49,6 +51,22 @@ class MotorTts(
         pendingText = null
         if (!queued.isNullOrBlank()) speak(queued, pendingRate.toDouble())
         else publishStatus("ready", "")
+    }
+
+    private val prefs = appContext.getSharedPreferences("jarvis_voice", Context.MODE_PRIVATE)
+
+    /** Pasa a la siguiente voz en español instalada (sin conexión) y la recuerda. */
+    @Synchronized
+    fun nextVoice(): String {
+        val tts = engine?.takeIf { initialized } ?: return "La voz todavía no está lista."
+        val voices = runCatching {
+            tts.voices.orEmpty().filter { it.locale.language == "es" && !it.isNetworkConnectionRequired }.sortedBy { it.name }
+        }.getOrDefault(emptyList())
+        if (voices.isEmpty()) return "No hay otras voces en español instaladas."
+        val index = (voices.indexOfFirst { it.name == tts.voice?.name } + 1) % voices.size
+        tts.voice = voices[index]
+        prefs.edit().putString("name", voices[index].name).apply()
+        return "Voz ${index + 1} de ${voices.size} (${voices[index].locale.displayCountry})."
     }
 
     @Synchronized

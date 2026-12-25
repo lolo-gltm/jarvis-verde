@@ -357,6 +357,8 @@
     if(/^(?:borra|borrar|limpia|limpiar) (?:la )?(?:conversacion|chat)$/.test(n)){
       if(!confirm('¿Borrar los mensajes de esta conversación? Tus recuerdos y tareas no se modificarán.')){addMessage('assistant','No borré la conversación.');return true;}state.messages=[];persist();renderChat();addMessage('assistant','Conversación limpia. Seguimos desde cero.');showToast('Historial de conversación limpiado.');return true;
     }
+    if((m=raw.match(/^(?:jarvis[, ]+)?(?:estacion[eé]|dej[eé] el auto) (?:en|a) (.+)$/i))){try{localStorage.setItem('jarvis-park',m[1].trim());}catch{}addMessage('assistant',`Anotado: tu auto está en ${m[1].trim()}.`);return true;}
+    if(/^(?:donde|adonde) (?:estacione|deje el auto|esta (?:mi |el )?auto)\??$/.test(n.replace(/^¿/,''))){let spot='';try{spot=localStorage.getItem('jarvis-park')||'';}catch{}addMessage('assistant',spot?`Dejaste el auto en ${spot}.`:'Todavía no me dijiste dónde lo dejaste. Decí: “estacioné en…”.');return true;}
     const timerCommand=CORE.parseTimerCommand(raw);
     if(timerCommand?.type==='list'){
       const active=state.timers.filter(t=>!t.done&&!t.cancelled);

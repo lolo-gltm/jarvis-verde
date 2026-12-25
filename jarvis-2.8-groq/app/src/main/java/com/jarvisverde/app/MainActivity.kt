@@ -271,7 +271,8 @@ class MainActivity : ComponentActivity() {
                 pendingFileChooser?.onReceiveValue(null)
                 pendingFileChooser = filePathCallback
                 return try {
-                    fileChooserLauncher.launch("application/json")
+                    val wantsImage = fileChooserParams?.acceptTypes?.any { it.startsWith("image/") } == true
+                    fileChooserLauncher.launch(if (wantsImage) "image/*" else "application/json")
                     true
                 } catch (_: Exception) {
                     pendingFileChooser = null
@@ -323,6 +324,7 @@ class MainActivity : ComponentActivity() {
         // Initialize TextToSpeech while the Activity is in the foreground.
         tts
         voiceController = VoiceCommandController(
+            publishLevel = { level -> callJs("onJarvisNativeRms", level) },
             activity = this,
             publishStatus = { active, message -> callJs("onJarvisNativeVoiceStatus", active, message) },
             publishResult = { transcript -> callJs("onJarvisNativeDictationResult", transcript) }
@@ -423,12 +425,38 @@ class MainActivity : ComponentActivity() {
         runCatching { voiceController.stop() }
     }
 
+    private var conversationTurns = 0
+
+    internal fun startConversation() = runOnUiThread {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestAudioPermission()
+            return@runOnUiThread
+        }
+        AlertDialog.Builder(this)
+            .setTitle("¿Activar conversación continua?")
+            .setMessage("JARVIS volverá a escuchar después de cada respuesta, hasta 20 turnos. Se corta si decís \"listo\" o salís de la app.")
+            .setPositiveButton("Activar") { _, _ -> conversationTurns = 20; callJs("onJarvisNativeConversation", true); voiceController.start() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    internal fun stopConversation() = runOnUiThread {
+        conversationTurns = 0
+        if (::voiceController.isInitialized) voiceController.stop()
+        callJs("onJarvisNativeConversation", false)
+    }
+
     internal fun startVoiceCommand(): String {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestAudioPermission()
             return "PERMISSION_REQUIRED"
         }
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) return "ERROR:Reconocimiento de voz no disponible."
+        if (conversationTurns > 0) {
+            conversationTurns--
+            runOnUiThread { voiceController.start() }
+            return "STARTED"
+        }
         runOnUiThread {
             AlertDialog.Builder(this)
                 .setTitle("¿Permitir una escucha puntual?")
@@ -673,6 +701,7 @@ Esta acción se ejecutará una sola vez. La IA no puede aprobarla por vos.""")
     override fun onPause() {
         // A pending approval must not survive after JARVIS leaves the foreground.
         pendingActionDialog?.takeIf { it.isShowing }?.dismiss()
+        if (conversationTurns > 0) stopConversation()
         super.onPause()
     }
 
