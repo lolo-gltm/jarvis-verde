@@ -98,3 +98,26 @@ body.pro-has-tabs .view{padding-bottom:104px}
 .pro-tabs::before{inset:0;background:var(--edge);clip-path:var(--ch)}
 .pro-tabs::after{content:"";position:absolute;inset:1.5px;clip-path:var(--ch2);background:linear-gradient(180deg,rgba(10,34,68,.97),rgba(3,10,22,.99));z-index:-1}
 .pro-tabs .pro-mic{margin-top:-30px}
+
+/* 2.9 · Proyectos */
+.project-file{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;margin:12px 0 4px;font-size:13px;overflow-wrap:anywhere}
+.project-file span{color:var(--muted)}
+.project-list{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto;margin-top:12px}
+.project-item{min-height:44px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(4,18,38,.6);color:var(--ink);font-size:12.5px;overflow-wrap:anywhere}
+.project-recents{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.project-recents .small-note{flex-basis:100%}
+.project-recent{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-quick{margin:10px 0}
+.project-log{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.project-msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:13px;padding:11px 13px;border-radius:13px;border:1px solid var(--line)}
+.project-msg.user{align-self:flex-end;max-width:88%;background:rgba(58,173,255,.12)}
+.project-msg.assistant{background:rgba(2,19,15,.72)}
+.project-msg.error{border-color:rgba(255,90,90,.5)}
+.project-edits{margin-top:14px}
+.project-edit{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:8px 10px}
+.project-edit.bad{border-color:rgba(255,90,90,.6)}
+.project-edit summary{min-height:32px;cursor:pointer;font-size:12.5px}
+.project-edit pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;max-height:220px;overflow:auto;padding:8px;border-radius:8px;margin:6px 0 0}
+.project-edit pre.del{background:rgba(255,80,80,.1);color:#ffc9c9}
+.project-edit pre.add{background:rgba(60,220,140,.1);color:#c9ffe0}
+.project-file-actions{margin-top:12px}

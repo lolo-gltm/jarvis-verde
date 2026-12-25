@@ -754,6 +754,37 @@ body:has(#view-chat.active) .topbar{display:none}
     </div>
   </section>
 
+  <!-- ===== PROYECTOS (2.9) ===== -->
+  <section class="view section-view" id="view-projects">
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip" id="projectStatusChip">SIN PROYECTO</span></div>
+    <div class="section-head"><div class="eyebrow">PROGRAMACIÓN CON GROQ</div><h1>Proyectos</h1><p>Abrí un archivo o una carpeta de tu teléfono. JARVIS lo lee por partes, te explica cómo funciona y propone mejoras. Nada se guarda sin que lo apruebes en Android, y antes de escribir se guarda una copia.</p></div>
+    <div class="panel settings-panel">
+      <div class="settings-actions"><button class="primary" id="projectPickFile" type="button">Abrir archivo</button><button class="pill" id="projectPickFolder" type="button">Abrir carpeta</button></div>
+      <div class="project-file" id="projectFileCard" hidden><b id="projectFileName"></b><span id="projectFileMeta"></span></div>
+      <div class="project-list" id="projectFolderList" hidden></div>
+      <div class="project-recents" id="projectRecents"></div>
+    </div>
+    <div class="panel settings-panel" id="projectWorkPanel" hidden>
+      <div class="card-head"><span>PEDIDO</span><span class="status-chip" id="projectBusy">LISTO</span></div>
+      <div class="quick-row project-quick">
+        <button class="pill" type="button" data-project-ask="Explicame todo este proyecto: para qué sirve, cómo está organizado y qué hace cada parte importante.">Explicar todo</button>
+        <button class="pill" type="button" data-project-ask="Mejorá la interfaz: que se vea más moderna, ordenada y cómoda en el celular, sin romper nada de lo que ya funciona.">Mejorar interfaz</button>
+        <button class="pill" type="button" data-project-ask="Buscá errores o cosas que puedan fallar y proponé cómo arreglarlas.">Buscar errores</button>
+        <button class="pill" type="button" data-project-ask="Proponé las tres mejoras más útiles para este proyecto y aplicá la primera.">Ideas de mejora</button>
+      </div>
+      <textarea class="field" id="projectRequest" maxlength="1500" placeholder="Ej.: mejorame la interfaz del menú principal, explicame cómo funciona el juego de autos, agregá un botón para modo oscuro…"></textarea>
+      <div class="settings-actions"><button class="primary" id="projectAskBtn" type="button">Pedirle a JARVIS</button><button class="pill" id="projectResetBtn" type="button">Nueva conversación</button></div>
+      <div class="project-log" id="projectLog" aria-live="polite"></div>
+      <div class="project-edits" id="projectEdits" hidden>
+        <div class="card-head"><span>CAMBIOS PROPUESTOS</span><span class="status-chip" id="projectEditsCount">0</span></div>
+        <div id="projectEditsList"></div>
+        <div class="settings-actions"><button class="primary" id="projectApplyBtn" type="button">Aplicar cambios</button><button class="pill" id="projectDiscardBtn" type="button">Descartar</button></div>
+      </div>
+      <div class="settings-actions project-file-actions"><button class="pill" id="projectUndoBtn" type="button" disabled>Deshacer último cambio</button><button class="pill" id="projectCopyBtn" type="button">Guardar como copia</button></div>
+      <p class="small-note">Para responder, JARVIS manda a Groq solo las partes del archivo que necesita. Las imágenes y juegos incrustados no se envían. No abras archivos con contraseñas o claves.</p>
+    </div>
+  </section>
+
   <!-- ===== RUTINAS ===== -->
   <section class="view section-view" id="view-routines">
     <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">AUTOMATIZACIÓN LOCAL</span></div>
@@ -830,6 +861,7 @@ body:has(#view-chat.active) .topbar{display:none}
     <button type="button" class="pill" id="screenViewBtn">▣ VER PANTALLA</button>
     <button type="button" class="pill" data-view="memory">◈ MEMORIA <span id="memorySubcount">0</span></button>
     <button type="button" class="pill" data-view="agent">✦ AGENTE</button>
+    <button type="button" class="pill" data-view="projects">⌥ PROYECTOS</button>
     <button type="button" class="pill" data-view="routines">⟳ RUTINAS</button>
     <button type="button" class="pill" data-view="driving">▣ CONDUCCIÓN</button>
     <button type="button" class="pill" data-view="notifications">◉ AVISOS</button>
@@ -907,7 +939,7 @@ body:has(#view-chat.active) .topbar{display:none}
   </div>
 </div>
 
-<script src="core.js" defer></script><script src="actioncore.js" defer></script><script src="app.js" defer></script><script src="agent.js" defer></script>
+<script src="core.js" defer></script><script src="actioncore.js" defer></script><script src="app.js" defer></script><script src="agent.js" defer></script><script src="projects.js" defer></script>
 <script src="ui-effects.js" defer></script><script src="pro.js" defer></script><script src="min.js" defer></script>
 </body>
 </html>

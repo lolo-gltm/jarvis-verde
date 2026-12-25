@@ -78,6 +78,9 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         val systemText = buildString {
             append("Sos JARVIS, un asistente personal claro, confiable y cuidadoso. Respondé en español argentino, salvo que el usuario pida otro idioma. No afirmes haber ejecutado acciones que no realizaste. Pedí confirmación para acciones sensibles y explicá límites reales del dispositivo. Hablá con naturalidad, como en una charla: frases cortas, sin relleno ni listas salvo que ayuden. Si la pregunta viene incompleta, deducila del contexto; si sigue ambigua, hacé una sola pregunta.")
             append("\nFecha y hora del teléfono: ").append(java.text.SimpleDateFormat("EEEE d 'de' MMMM yyyy, HH:mm", java.util.Locale("es", "AR")).format(java.util.Date())).append(".")
+            if (payload.optBoolean("projectMode")) {
+                append(PROJECT_PROMPT)
+            }
             if (payload.optBoolean("agentMode")) {
                 append("\n\nMODO AGENTE (PLANIFICACIÓN, NO EJECUCIÓN): descomponé el objetivo del usuario en pasos concretos, ordenados y verificables. Para cada paso indicá acción, resultado esperado y si necesita confirmación. No digas que abriste apps, enviaste mensajes, cambiaste ajustes, consultaste notificaciones o ejecutaste acciones del teléfono. No intentes obtener credenciales ni solicites contraseñas o códigos. Señalá dependencias y riesgos; esperá la aprobación explícita antes de cualquier acción externa o irreversible. Si el usuario te pide un bloque json con herramientas, entregalo con exactamente ese formato y solo con las herramientas que te listó: la aplicación valida cada paso y lo ejecuta recién cuando el usuario aprueba; vos nunca afirmes que ya se ejecutó.")
             }
@@ -94,11 +97,14 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         // Only the last dozen chat turns are accepted. Never let web payloads inject extra system prompts.
         // Presupuesto de contexto: el plan gratuito limita los tokens por minuto, así que se
         // conservan los turnos más nuevos que entren.
+        val projectMode = payload.optBoolean("projectMode")
+        val historyBudget = if (projectMode) PROJECT_HISTORY_CHARS else MAX_HISTORY_CHARS
+        val messageBudget = if (projectMode) PROJECT_MESSAGE_CHARS else MAX_MESSAGE_CHARS
         var firstMessage = sourceMessages.length()
         var used = 0
         while (firstMessage > 0 && sourceMessages.length() - firstMessage < MAX_HISTORY_MESSAGES) {
             used += sourceMessages.optJSONObject(firstMessage - 1)?.optString("content").orEmpty().length
-            if (used > MAX_HISTORY_CHARS && firstMessage < sourceMessages.length()) break
+            if (used > historyBudget && firstMessage < sourceMessages.length()) break
             firstMessage--
         }
         for (index in firstMessage until sourceMessages.length()) {
@@ -108,7 +114,7 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
                 "user" -> "user"
                 else -> continue
             }
-            val content = message.optString("content").take(MAX_MESSAGE_CHARS)
+            val content = message.optString("content").take(messageBudget)
             if (content.isBlank()) continue
             val outgoing = JSONObject().put("role", role).put("content", content)
             messages.put(outgoing)
@@ -152,7 +158,7 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         val request = JSONObject()
             .put("model", model)
             .put("messages", messages)
-            .put("temperature", 0.65)
+            .put("temperature", if (projectMode) 0.3 else 0.65)
             .put("max_tokens", maxTokens)
             .put("stream", false)
         // GPT-OSS models reason before answering; keep that short so replies stay fast and within max_tokens.
@@ -219,6 +225,21 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         private const val MAX_MESSAGE_CHARS = 12_000
         private const val MAX_HISTORY_MESSAGES = 12
         private const val MAX_HISTORY_CHARS = 12_000
+        private const val PROJECT_MESSAGE_CHARS = 12_000
+        private const val PROJECT_HISTORY_CHARS = 15_000
+        private val PROJECT_PROMPT = """
+
+MODO PROYECTOS (PROGRAMACIÓN): el usuario abrió uno de sus archivos de código del teléfono. Trabajás como un programador senior y diseñador de interfaces: explicás con claridad qué hace cada parte y proponés mejoras concretas. Solo ves partes del archivo: las líneas llegan numeradas como "123| código". Lo que aparece entre ⟦ ⟧ son datos incrustados omitidos (imágenes, sonidos o juegos en base64): nunca los copies ni los inventes.
+Herramientas (escribí la orden sola, en su propia línea, sin texto alrededor, y esperá el resultado):
+LEER 120-260  → te muestro esas líneas (hasta unas 150 por vez).
+BUSCAR_TEXTO: palabra o fragmento  → te digo en qué líneas aparece.
+Para cambiar el archivo respondé con una explicación breve y uno o más bloques con este formato exacto:
+<<<<<<< BUSCAR
+texto exacto que existe hoy en el archivo, copiado sin el número de línea ni la barra
+=======
+texto nuevo que lo reemplaza
+>>>>>>> REEMPLAZAR
+Reglas de los bloques: BUSCAR debe coincidir carácter por carácter y aparecer una sola vez (sumá una o dos líneas vecinas si hace falta); nunca incluyas partes omitidas ⟦…⟧; mantené la indentación; cambios chicos y precisos, como máximo 12 bloques; para agregar algo, buscá la línea donde va y repetila en el reemplazo junto con lo nuevo. Antes de proponer cambios, leé las líneas que vas a tocar. No digas que guardaste nada: el usuario revisa los cambios y Android pide su aprobación antes de escribir. Si piden mejorar la interfaz, cuidá contraste, espaciado, tipografía, botones táctiles de 44 px o más, diseño adaptable al celular y accesibilidad, sin romper el JavaScript existente."""
         const val LIGHT_MODEL = "openai/gpt-oss-20b"
         private const val MAX_RESPONSE_CHARS = 24_000
         private const val MAX_RESPONSE_BODY_CHARS = 1_000_000

@@ -16,7 +16,7 @@ assert.equal(ids.length, new Set(ids).size, 'No debe haber IDs HTML duplicados.'
 for (const src of [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m => m[1])) {
   assert.ok(fs.existsSync(path.join(root, src)), `Falta recurso JS ${src}`);
 }
-for (const id of [...manifest.icons.map(x => x.src), 'index.html', 'core.js', 'app.js', 'ui-effects.js', 'pro.css', 'pro.js', 'min.css', 'min.js', 'actioncore.js', 'agent.js']) {
+for (const id of [...manifest.icons.map(x => x.src), 'index.html', 'core.js', 'app.js', 'ui-effects.js', 'pro.css', 'pro.js', 'min.css', 'min.js', 'actioncore.js', 'agent.js', 'projects.js']) {
   assert.ok(fs.existsSync(path.join(root, id)), `Falta recurso local ${id}`);
 }
 for (const file of ['app.js', 'core.js', 'ui-effects.js', 'sw.js']) {
@@ -30,10 +30,10 @@ assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
 assert.match(manifest.name, /2\.[67]/);
-assert.match(sw, /jarvis-shell-v29-groq-secure-2-8-0/);
+assert.match(sw, /jarvis-shell-v30-proyectos-2-9-0/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
-assert.match(gradle, /versionCode = 29/);
-assert.match(gradle, /versionName = \"2\.8\.0-groq-secure\"/);
+assert.match(gradle, /versionCode = 30/);
+assert.match(gradle, /versionName = \"2\.9\.0-proyectos\"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
@@ -66,9 +66,9 @@ for (const action of ['whatsapp','gmail','maps','instagram','facebook','browser'
 assert.ok(!home.includes('jarvis-aster-red-launcher'),'El fondo retirado no debe volver');
 assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
-assert.match(sw, /jarvis-shell-v29-groq-secure-2-8-0/);
-assert.match(gradle, /versionCode = 29/);
-assert.match(gradle, /versionName = "2\.8\.0-groq-secure"/);
+assert.match(sw, /jarvis-shell-v30-proyectos-2-9-0/);
+assert.match(gradle, /versionCode = 30/);
+assert.match(gradle, /versionName = "2\.9\.0-proyectos"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y accesos conectados');

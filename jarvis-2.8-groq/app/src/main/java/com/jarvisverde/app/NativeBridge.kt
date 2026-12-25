@@ -238,6 +238,66 @@ class NativeBridge(private val activity: MainActivity) {
         activity.bluetoothTriggers.remove(id.take(32)); "OK"
     }.getOrElse { "ERROR:${it.message ?: "No se pudo quitar."}" }
 
+    // ---------- 2.9: proyectos del teléfono ----------
+    @JavascriptInterface
+    fun pickProjectFile() = activity.pickProjectFile()
+
+    @JavascriptInterface
+    fun pickProjectFolder() = activity.pickProjectFolder()
+
+    @JavascriptInterface
+    fun openProjectFile(uri: String, name: String) {
+        val parsed = runCatching { android.net.Uri.parse(uri.take(2_000)) }.getOrNull()
+        if (parsed == null || parsed.scheme != "content") {
+            activity.callJs("onJarvisNativeProjectOpened", JSONObject().put("ok", false).put("error", "Ruta de archivo inválida.").toString())
+            return
+        }
+        activity.openProjectUri(parsed, name.take(200).ifBlank { null })
+    }
+
+    @JavascriptInterface
+    fun projectInfo(): String = runCatching { activity.projects.info().toString() }
+        .getOrElse { JSONObject().put("open", false).put("error", it.message).toString() }
+
+    @JavascriptInterface
+    fun projectOutline(): String = runCatching { activity.projects.outline().put("ok", true).toString() }
+        .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude leer el proyecto.").toString() }
+
+    @JavascriptInterface
+    fun projectReadLines(from: Int, to: Int): String = runCatching {
+        JSONObject().put("ok", true).put("text", activity.projects.readLines(from, to)).toString()
+    }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude leer esas líneas.").toString() }
+
+    @JavascriptInterface
+    fun projectSearch(query: String): String = runCatching {
+        JSONObject().put("ok", true).put("hits", activity.projects.search(query)).toString()
+    }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude buscar.").toString() }
+
+    @JavascriptInterface
+    fun projectPreviewEdits(editsJson: String): String = runCatching { activity.projects.preview(editsJson).toString() }
+        .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "Cambios inválidos.").toString() }
+
+    /** Escritura asíncrona: Android muestra su propio diálogo antes de tocar el archivo. */
+    @JavascriptInterface
+    fun applyProjectEdits(requestId: String, editsJson: String) {
+        val id = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+        if (id.isBlank()) return
+        activity.confirmProjectWrite(id, editsJson.take(200_000), undo = false)
+    }
+
+    @JavascriptInterface
+    fun undoProjectEdit(requestId: String) {
+        val id = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+        if (id.isBlank()) return
+        activity.confirmProjectWrite(id, "[]", undo = true)
+    }
+
+    @JavascriptInterface
+    fun saveProjectCopy(name: String) = activity.saveProjectCopy(name.take(120))
+
+    @JavascriptInterface
+    fun closeProject(): String { activity.projects.close(); return "OK" }
+
     @JavascriptInterface
     fun platform(): String = "android-native"
 

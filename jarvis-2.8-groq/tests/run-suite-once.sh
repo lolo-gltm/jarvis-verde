@@ -5,6 +5,7 @@ python3 "$ROOT/tests/native_contract_test.py"
 node "$ROOT/tests/core.test.cjs"
 node "$ROOT/tests/static.test.cjs"
 node "$ROOT/tests/sw.test.cjs"
+node "$ROOT/tests/projects.test.cjs"
 python3 "$ROOT/tests/app.browser.test.py"
 node tests/actioncore.test.cjs
 if NODE_PATH="$(npm root -g)" node -e "require.resolve('playwright')" >/dev/null 2>&1; then

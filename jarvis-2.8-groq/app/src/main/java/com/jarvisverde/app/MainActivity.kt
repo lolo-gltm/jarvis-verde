@@ -45,6 +45,7 @@ import com.jarvisverde.app.triggers.BluetoothTriggerStore
 import com.jarvisverde.app.notifications.JarvisNotificationListenerService
 import com.jarvisverde.app.notifications.NotificationVault
 import com.jarvisverde.app.overlay.FloatingBubbleService
+import com.jarvisverde.app.projects.ProjectWorkspace
 import com.jarvisverde.app.security.AppDataVault
 import com.jarvisverde.app.security.GroqApiKeyVault
 import com.jarvisverde.app.voice.VoiceCommandController
@@ -80,6 +81,8 @@ class MainActivity : ComponentActivity() {
     internal val actionExecutor by lazy { ActionExecutor(this) }
     internal val reminderStore by lazy { ReminderStore(applicationContext) }
     internal val bluetoothTriggers by lazy { BluetoothTriggerStore(applicationContext) }
+    internal val projects by lazy { ProjectWorkspace(applicationContext) }
+    private var pendingProjectDialog: AlertDialog? = null
     internal val tts by lazy { MotorTts(applicationContext) { status, message -> callJs("onJarvisNativeTtsStatus", status, message) } }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -110,6 +113,106 @@ class MainActivity : ComponentActivity() {
         val callback = pendingFileChooser
         pendingFileChooser = null
         callback?.onReceiveValue(if (uri == null) null else arrayOf(uri))
+    }
+
+    // ---------- 2.9: proyectos del teléfono ----------
+    private val projectFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) { callJs("onJarvisNativeProjectOpened", JSONObject().put("ok", false).put("cancelled", true).toString()); return@registerForActivityResult }
+        projects.takePermission(uri, write = true)
+        openProjectUri(uri, null)
+    }
+
+    private val projectFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) { callJs("onJarvisNativeProjectFolder", JSONObject().put("ok", false).put("cancelled", true).toString()); return@registerForActivityResult }
+        projects.takePermission(uri, write = true)
+        projects.setFolder(uri)
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { projects.listFolder().put("ok", true) }
+                    .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude leer la carpeta.") }
+            }
+            callJs("onJarvisNativeProjectFolder", result.toString())
+        }
+    }
+
+    private val projectCopyLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) { callJs("onJarvisNativeProjectResult", "copy", JSONObject().put("ok", false).put("cancelled", true).put("error", "No se guardó la copia.").toString()); return@registerForActivityResult }
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { projects.writeCopyTo(uri); JSONObject().put("ok", true).put("detail", "Copia guardada.") }
+                    .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude guardar la copia.") }
+            }
+            callJs("onJarvisNativeProjectResult", "copy", result.toString())
+        }
+    }
+
+    internal fun pickProjectFile() = runOnUiThread {
+        runCatching { projectFileLauncher.launch(arrayOf("text/*", "application/javascript", "application/json", "application/xml", "image/svg+xml", "application/octet-stream", "*/*")) }
+            .onFailure { callJs("onJarvisNativeProjectOpened", JSONObject().put("ok", false).put("error", "No se pudo abrir el selector de archivos.").toString()) }
+    }
+
+    internal fun pickProjectFolder() = runOnUiThread {
+        runCatching { projectFolderLauncher.launch(null) }
+            .onFailure { callJs("onJarvisNativeProjectFolder", JSONObject().put("ok", false).put("error", "No se pudo abrir el selector de carpetas.").toString()) }
+    }
+
+    internal fun saveProjectCopy(suggestedName: String) = runOnUiThread {
+        runCatching { projectCopyLauncher.launch(suggestedName.ifBlank { "proyecto-jarvis.html" }) }
+            .onFailure { callJs("onJarvisNativeProjectResult", "copy", JSONObject().put("ok", false).put("error", "No se pudo abrir el selector para guardar.").toString()) }
+    }
+
+    internal fun openProjectUri(uri: Uri, displayName: String?) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { projects.open(uri, displayName).put("ok", true) }
+                    .getOrElse { JSONObject().put("ok", false).put("error", if (it is SecurityException) "Perdí el permiso para ese archivo. Volvé a elegirlo." else it.message ?: "No pude abrir el archivo.") }
+            }
+            callJs("onJarvisNativeProjectOpened", result.toString())
+        }
+    }
+
+    /** Escribir en tus archivos siempre pasa por un diálogo de Android; la IA no puede aprobarlo. */
+    internal fun confirmProjectWrite(requestId: String, editsJson: String, undo: Boolean) {
+        val report = if (undo) null else runCatching { projects.preview(editsJson) }.getOrElse { error ->
+            callJs("onJarvisNativeProjectResult", requestId, JSONObject().put("ok", false).put("error", error.message ?: "Cambios inválidos.").toString())
+            return
+        }
+        if (report != null && !report.optBoolean("ok")) {
+            callJs("onJarvisNativeProjectResult", requestId, report.toString())
+            return
+        }
+        val fileName = projects.info().optString("name")
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || pendingProjectDialog?.isShowing == true) {
+                callJs("onJarvisNativeProjectResult", requestId, JSONObject().put("ok", false).put("cancelled", true).put("error", "No pude mostrar la autorización. Probá de nuevo.").toString())
+                return@runOnUiThread
+            }
+            var resolved = false
+            val count = report?.optJSONArray("results")?.length() ?: 0
+            val message = if (undo) "Voy a devolver “$fileName” a cómo estaba antes del último cambio." else "Voy a aplicar $count cambio(s) en “$fileName”.\n\nAntes de escribir guardo una copia dentro de JARVIS para que puedas deshacerlo."
+            val dialog = AlertDialog.Builder(this)
+                .setTitle(if (undo) "¿Deshacer el cambio?" else "¿Modificar tu proyecto?")
+                .setMessage("$message\n\nLa IA no puede aprobarlo por vos.")
+                .setPositiveButton(if (undo) "Deshacer" else "Guardar cambios") { _, _ ->
+                    resolved = true
+                    lifecycleScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { if (undo) projects.undo().put("ok", true) else projects.apply(editsJson) }
+                                .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No pude guardar el archivo.") }
+                        }
+                        callJs("onJarvisNativeProjectResult", requestId, result.toString())
+                    }
+                }
+                .setNegativeButton("Cancelar") { _, _ -> }
+                .create()
+            dialog.setOnDismissListener {
+                pendingProjectDialog = null
+                if (!resolved) callJs("onJarvisNativeProjectResult", requestId, JSONObject().put("ok", false).put("cancelled", true).put("error", "Cancelaste el cambio. El archivo quedó igual.").toString())
+            }
+            pendingProjectDialog = dialog
+            dialog.show()
+            hardenDialogTouches(dialog)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -701,6 +804,7 @@ Esta acción se ejecutará una sola vez. La IA no puede aprobarla por vos.""")
     override fun onPause() {
         // A pending approval must not survive after JARVIS leaves the foreground.
         pendingActionDialog?.takeIf { it.isShowing }?.dismiss()
+        pendingProjectDialog?.takeIf { it.isShowing }?.dismiss()
         if (conversationTurns > 0) stopConversation()
         super.onPause()
     }

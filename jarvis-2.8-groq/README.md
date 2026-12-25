@@ -1,3 +1,15 @@
+# JARVIS Verde 2.9 — Proyectos del teléfono
+
+**Versión Android:** `versionCode = 30`, `versionName = 2.9.0-proyectos`.
+
+Nueva pantalla **Proyectos** (menú ⌥ PROYECTOS, o decile "abrí mis proyectos"):
+
+- **Abrir archivo** o **Abrir carpeta** con el selector de Android. JARVIS solo ve lo que elegís; el permiso queda guardado y los últimos proyectos aparecen en *Recientes*.
+- El archivo completo (hasta 64 MB) queda en memoria nativa. A Groq solo viaja un mapa del archivo y las líneas que el modelo pide con `LEER 120-260` o `BUSCAR_TEXTO: algo`. Los bloques en base64 (imágenes, sonidos, juegos incrustados) y las líneas gigantes se omiten.
+- Botones rápidos: *Explicar todo*, *Mejorar interfaz*, *Buscar errores*, *Ideas de mejora*, o un pedido libre.
+- Los cambios llegan como bloques `BUSCAR / REEMPLAZAR`. Android verifica que cada bloque exista una sola vez, la app los muestra en rojo y verde, y **escribir requiere un diálogo nativo de Android**. Antes de escribir se guarda una copia en el almacenamiento privado de JARVIS (*Deshacer último cambio*). *Guardar como copia* escribe la versión actual en otro archivo.
+- Código: `projects/ProjectWorkspace.kt`, `NativeBridge.kt` (métodos `project*`), `MainActivity.kt` (selectores y diálogo), `ai/GroqClient.kt` (`projectMode`), `assets/public/projects.js`, prueba `tests/projects.test.cjs`.
+
 # JARVIS Verde 2.7.1 — Seguridad reforzada
 
 Esta es la versión actual de la fuente. Conserva los módulos de JARVIS 2.7 y endurece la aprobación de acciones, el micrófono, la privacidad de Groq y la superficie WebView. El diseño ASTRA Red Reactor incorporado en 2.6 también se conserva.

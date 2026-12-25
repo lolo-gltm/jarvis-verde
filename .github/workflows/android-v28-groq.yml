@@ -1,4 +1,4 @@
-name: JARVIS Verde 2.8 — APK con Groq
+name: JARVIS Verde 2.9 — APK con Groq y Proyectos
 
 on:
   push:
@@ -56,6 +56,7 @@ jobs:
           node tests/static.test.cjs
           node tests/sw.test.cjs
           node tests/actioncore.test.cjs
+          node tests/projects.test.cjs
 
       - name: Compilar APK y ejecutar pruebas JVM
         run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
