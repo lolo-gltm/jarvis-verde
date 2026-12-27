@@ -375,7 +375,8 @@ class MainActivity : ComponentActivity() {
                 pendingFileChooser = filePathCallback
                 return try {
                     val wantsImage = fileChooserParams?.acceptTypes?.any { it.startsWith("image/") } == true
-                    fileChooserLauncher.launch(if (wantsImage) "image/*" else "application/json")
+                    val wantsBook = fileChooserParams?.acceptTypes?.any { it == ".html" } == true
+                    fileChooserLauncher.launch(if (wantsImage) "image/*" else if (wantsBook) "*/*" else "application/json")
                     true
                 } catch (_: Exception) {
                     pendingFileChooser = null

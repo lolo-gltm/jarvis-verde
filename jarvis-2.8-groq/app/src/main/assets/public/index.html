@@ -758,6 +758,7 @@ body:has(#view-chat.active) .topbar{display:none}
   <section class="view section-view" id="view-projects">
     <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip" id="projectStatusChip">SIN PROYECTO</span></div>
     <div class="section-head"><div class="eyebrow">PROGRAMACIÓN CON GROQ</div><h1>Proyectos</h1><p>Abrí un archivo o una carpeta de tu teléfono. JARVIS lo lee por partes, te explica cómo funciona y propone mejoras. Nada se guarda sin que lo apruebes en Android, y antes de escribir se guarda una copia.</p></div>
+    <div class="section-head"><h2>Enciclopedia de autos</h2><p id="libStatus"></p><button type="button" class="pill" id="libPick">Cargar enciclopedia</button> <button type="button" class="pill danger" id="libRemove" hidden>Quitar</button><input type="file" id="libFile" accept=".html,.htm,.txt,.md,.json" hidden></div>
     <div class="panel settings-panel">
       <div class="settings-actions"><button class="primary" id="projectPickFile" type="button">Abrir archivo</button><button class="pill" id="projectPickFolder" type="button">Abrir carpeta</button></div>
       <div class="project-file" id="projectFileCard" hidden><b id="projectFileName"></b><span id="projectFileMeta"></span></div>
@@ -939,7 +940,7 @@ body:has(#view-chat.active) .topbar{display:none}
   </div>
 </div>
 
-<script src="core.js" defer></script><script src="actioncore.js" defer></script><script src="app.js" defer></script><script src="agent.js" defer></script><script src="projects.js" defer></script>
+<script src="core.js" defer></script><script src="actioncore.js" defer></script><script src="app.js" defer></script><script src="agent.js" defer></script><script src="projects.js" defer></script><script src="library.js" defer></script>
 <script src="ui-effects.js" defer></script><script src="pro.js" defer></script><script src="min.js" defer></script>
 </body>
 </html>
