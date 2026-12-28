@@ -10,10 +10,12 @@ import android.provider.Settings
 import com.jarvisverde.app.notifications.JarvisNotificationListenerService
 import org.json.JSONObject
 
-/** Reads and controls only the YouTube Music session after explicit Android notification-listener consent. */
+/** Reads and controls only allowlisted player sessions, after explicit Android notification-listener consent. */
 object MediaSessionAccess {
     const val YOUTUBE_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
-    private const val PROVIDER = "youtube_music"
+    const val SPOTIFY_PACKAGE = "com.spotify.music"
+    private const val YOUTUBE_MUSIC = "youtube_music"
+    private const val SPOTIFY = "spotify"
 
     private fun listenerComponent(context: Context) =
         ComponentName(context, JarvisNotificationListenerService::class.java)
@@ -27,24 +29,37 @@ object MediaSessionAccess {
         return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
     }
 
-    private fun activeYoutubeMusicController(context: Context): MediaController? {
+    private fun packageFor(provider: String): String = when (provider) {
+        YOUTUBE_MUSIC -> YOUTUBE_MUSIC_PACKAGE
+        SPOTIFY -> SPOTIFY_PACKAGE
+        else -> throw IllegalArgumentException("Proveedor multimedia no permitido.")
+    }
+
+    private fun labelFor(provider: String): String = when (provider) {
+        YOUTUBE_MUSIC -> "YouTube Music"
+        SPOTIFY -> "Spotify"
+        else -> "reproductor"
+    }
+
+    private fun activeController(context: Context, provider: String): MediaController? {
+        val targetPackage = packageFor(provider)
         val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
         return manager.getActiveSessions(listenerComponent(context))
-            .firstOrNull { it.packageName == YOUTUBE_MUSIC_PACKAGE }
+            .firstOrNull { it.packageName == targetPackage }
     }
 
     fun requireController(context: Context, provider: String): MediaController {
-        require(provider == PROVIDER) { "Proveedor multimedia no permitido." }
+        packageFor(provider)
         check(hasNotificationAccess(context)) {
-            "Activá el acceso a notificaciones de JARVIS en Ajustes de Android para controlar YouTube Music."
+            "Activá el acceso a notificaciones de JARVIS en Ajustes de Android para controlar la música."
         }
-        return activeYoutubeMusicController(context)
-            ?: error("No encuentro una sesión activa de YouTube Music. Abrí YouTube Music y empezá una canción.")
+        return activeController(context, provider)
+            ?: error("No encuentro una sesión activa de ${labelFor(provider)}. Abrí esa app y empezá una canción.")
     }
 
     fun status(context: Context, provider: String): String {
-        if (provider != PROVIDER) {
-            return JSONObject().put("ok", false).put("error", "Proveedor multimedia no permitido.").toString()
+        val label = runCatching { labelFor(provider) }.getOrElse {
+            return JSONObject().put("ok", false).put("error", it.message ?: "Proveedor multimedia no permitido.").toString()
         }
         if (!hasNotificationAccess(context)) {
             return JSONObject()
@@ -54,12 +69,12 @@ object MediaSessionAccess {
                 .put("error", "Activá el acceso a notificaciones de JARVIS en Ajustes de Android.")
                 .toString()
         }
-        val controller = activeYoutubeMusicController(context)
+        val controller = activeController(context, provider)
             ?: return JSONObject()
                 .put("ok", true)
                 .put("available", false)
-                .put("provider", "YouTube Music")
-                .put("error", "No hay una sesión activa de YouTube Music.")
+                .put("provider", label)
+                .put("error", "No hay una sesión activa de ${label}.")
                 .toString()
 
         val metadata = controller.metadata
@@ -73,7 +88,7 @@ object MediaSessionAccess {
         return JSONObject()
             .put("ok", true)
             .put("available", true)
-            .put("provider", "YouTube Music")
+            .put("provider", label)
             .put("title", metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty())
             .put("artist", metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty())
             .put("album", metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
