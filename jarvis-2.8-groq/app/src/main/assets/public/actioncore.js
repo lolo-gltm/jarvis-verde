@@ -32,7 +32,7 @@
     media: { risk: 'low', label: 'Multimedia', native: true, validate(a) {
       const c = clean(a.command, 12).toLowerCase();
       const provider = clean(a.provider, 24).toLowerCase();
-      if (provider && provider !== 'youtube_music') return fail('Proveedor multimedia no permitido.');
+      if (provider && !['youtube_music', 'spotify'].includes(provider)) return fail('Proveedor multimedia no permitido.');
       if (!MEDIA.includes(c)) return fail('Comando multimedia inválido.');
       return good(provider ? { command: c, provider } : { command: c });
     } },
