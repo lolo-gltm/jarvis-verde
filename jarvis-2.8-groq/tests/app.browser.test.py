@@ -9,7 +9,7 @@ html=(ROOT/'index.html').read_text()
 html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', html, flags=re.I)
 bridge=r'''<script>
 (function(){
- const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0};
+ const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0,mediaActions:[]};
  window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=true; let projectOpen=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
  window.JarvisNative={
   loadAppState:()=>JSON.stringify({}),
@@ -43,7 +43,9 @@ bridge=r'''<script>
   applyProjectEdits:()=>{calls.applyProjectEdits=(calls.applyProjectEdits||0)+1;return 'REQUESTED'},
   undoProjectEdit:()=>{calls.undoProjectEdit=(calls.undoProjectEdit||0)+1;return 'REQUESTED'},
   saveProjectCopy:()=>{calls.saveProjectCopy=(calls.saveProjectCopy||0)+1;return 'REQUESTED'},
-  openNotificationAccessSettings:()=> 'OK'
+  openNotificationAccessSettings:()=> 'OK',
+  mediaPlaybackStatus:()=>JSON.stringify(window.__mediaStatus||{ok:true,available:false,provider:'YouTube Music'}),
+  executeActionAsync:(id,request)=>{const action=JSON.parse(request);calls.mediaActions.push(action);setTimeout(()=>window.onJarvisNativeActionResult(id,JSON.stringify({ok:true,status:'UNKNOWN',verified:false,detail:'Envié el comando a la sesión de YouTube Music.'})),20);return 'PENDING_CONFIRMATION'}
  };
  window.confirm=()=>true;
 })();
@@ -64,7 +66,7 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_3_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_4_{name}.png'
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
   captured_screens.append(filename)
@@ -85,7 +87,7 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_3_BROWSER_PREVIEW.png'),full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_4_BROWSER_PREVIEW.png'),full_page=True)
  capture_screen('INICIO_PRINCIPAL')
  # La única interfaz visible debe ser la principal, sin menú, pestañas, accesos o escritura.
  assert page.locator('#minHome').is_visible()
@@ -246,19 +248,41 @@ with sync_playwright() as p:
  page.locator('#chatSearch').fill('no-existe-x'); assert page.locator('#chatLog .message').count()==0
  page.locator('#chatSearch').fill('')
  print('START ACTIONS', flush=True)
- # Volver al modo público: probar las aprobaciones como se verán en la única pantalla.
+ # Habilitar módulos ocultos solo en el banco de pruebas; la app pública conserva su interfaz única.
+ page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('ui-min','min-home-on')")
+ page.wait_for_timeout(60)
+ go_view('actions'); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
+ link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/'); capture_screen('ACCION_CON_CONFIRMACION')
+ # Restaurar la única pantalla pública antes de las pruebas de voz.
  page.evaluate("window.__JARVIS_TEST_MODULES__=false;document.body.classList.add('ui-min','min-home-on')")
  page.wait_for_timeout(60)
  assert page.locator('#minHome').is_visible()
- # Actions opens a confirmation card and only allowlisted URL
- go_view('actions'); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
- link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/'); capture_screen('ACCION_CON_CONFIRMACION')
  go_view('chat')
  # Every direct app shortcut must be parsed locally, including accented Spanish commands.
- for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí Calendario','https://calendar.google.com/')]:
+ for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí YouTube Music','https://music.youtube.com/'),('abrí Calendario','https://calendar.google.com/')]:
   cmd(phrase); href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
   assert page.locator('#mPending').is_visible(), f'{phrase} no apareció en la pantalla principal.'
   page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
+ cmd('busca Believer de Imagine Dragons en YouTube Music')
+ music_url=page.locator('#pendingAction a').get_attribute('href')
+ assert music_url.startswith('https://music.youtube.com/search?q='), f'No preparó YouTube Music: {music_url}'
+ assert 'Believer' in music_url and 'Imagine' in music_url
+ page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
+ page.evaluate("window.__mediaStatus={ok:true,available:true,title:'Believer',artist:'Imagine Dragons',playing:true,state:'reproduciendo'}")
+ cmd('qué canción está sonando en YouTube Music')
+ assert 'Believer' in page.locator('#chatLog').inner_text() and 'Imagine Dragons' in page.locator('#chatLog').inner_text()
+ cmd('pausá YouTube Music'); page.wait_for_timeout(120)
+ assert page.evaluate("window.__nativeCalls.mediaActions.length") == 1
+ assert page.evaluate("window.__nativeCalls.mediaActions[0].tool") == 'media'
+ assert page.evaluate("window.__nativeCalls.mediaActions[0].args.provider") == 'youtube_music'
+ cmd('pasá a la siguiente canción en YouTube Music'); page.wait_for_timeout(120)
+ assert page.evaluate("window.__nativeCalls.mediaActions.length") == 2
+ cmd('volvé a la canción anterior en YouTube Music'); page.wait_for_timeout(120)
+ assert page.evaluate("window.__nativeCalls.mediaActions.length") == 3
+ page.evaluate("window.__mediaStatus={ok:false,available:false,needsAccess:true,error:'Permiso requerido'}")
+ cmd('qué canción está sonando')
+ assert 'activá el acceso a notificaciones' in page.locator('#chatLog').inner_text().lower()
+ cmd('abrí acceso a notificaciones'); assert 'ajustes de acceso a notificaciones' in page.locator('#chatLog').inner_text().lower()
  cmd('llamá +5492611234567'); assert page.locator('#pendingAction a').get_attribute('href').startswith('tel:+5492611234567'); assert page.locator('#mPending').is_visible(); page.locator('#mPending .m-cancel').click()
  cmd('mandá sms a +5492611234567 hola'); assert page.locator('#pendingAction a').get_attribute('href').startswith('sms:+5492611234567?body='); assert page.locator('#mPending').is_visible()
  print('START SETTINGS', flush=True)
@@ -452,7 +476,7 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Desbordamiento horizontal a {width}px'
  # Final diagnostics and inventory of views that really exist in this app.
  missing_views=['ENCICLOPEDIA (no existe vista independiente en esta app)','RECORDATORIOS (servicio integrado por comandos/agente, sin vista propia)','AUTOMATIZACIONES (integradas en rutinas/agente, sin vista propia)']
- inventory=['Evidencia visual JARVIS 2.9.2','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
+ inventory=['Evidencia visual JARVIS 2.9.4','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
  (ARTIFACTS/'CAPTURAS_Y_VISTAS.txt').write_text('\n'.join(inventory),encoding='utf-8')
  assert not errors, f'Errores de página: {errors}'
  assert not console, f'Errores de consola: {console}'
