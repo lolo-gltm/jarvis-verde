@@ -90,7 +90,7 @@ body.ui-min.pro-has-tabs .view{padding-bottom:96px}
 .m-menu{max-height:65vh;overflow-y:auto}.m-diag-card small{white-space:pre-wrap;font-size:14px}
 
 
-/* JARVIS 2.9.1 — botones unificados con la identidad visual de la pantalla de inicio. */
+/* JARVIS 2.9.2 — botones unificados con la identidad visual de la pantalla de inicio. */
 body.ui-min{
   --m-acc:#00f59b;--m-acc2:#7dffc9;--m-glow:rgba(0,245,155,.20);
   --m-button-line:rgba(0,245,155,.30);
