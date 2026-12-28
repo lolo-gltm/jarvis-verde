@@ -65,6 +65,15 @@ jobs:
         working-directory: jarvis-2.8-groq
         run: bash tests/run-suite-once.sh
 
+      - name: Upload browser preview screenshot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-VERDE-2.9.2-BROWSER-PREVIEW
+          path: jarvis-2.8-groq/tests/artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Run Kotlin/JVM tests for Debug and Release variants
         working-directory: jarvis-2.8-groq
         run: gradle --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest
