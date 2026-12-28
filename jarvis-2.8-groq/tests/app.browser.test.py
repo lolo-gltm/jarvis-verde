@@ -74,6 +74,7 @@ with sync_playwright() as p:
  def go_view(name):
   page.evaluate("(value) => window.JarvisHost.goView(value)", name)
   page.wait_for_timeout(25)
+  page.evaluate("() => { window.scrollTo(0,0); const view=document.querySelector('.view.active'); if(view)view.scrollTop=0; }")
  assert page.title()=='JARVIS'
  assert page.locator('#setupOverlay').is_visible()
  print('START ONBOARD', flush=True)
