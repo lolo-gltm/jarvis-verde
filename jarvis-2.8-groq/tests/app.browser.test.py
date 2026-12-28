@@ -249,7 +249,7 @@ with sync_playwright() as p:
  print('START SETTINGS', flush=True)
  # Settings save
  go_view('settings')
-  page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
+ page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
  page.locator('#assistantSettingsBtn').click(); assert page.evaluate('window.__nativeCalls.assistantSettings')==1
  page.locator('#groqModel').fill('openai/gpt-oss-120b'); page.locator('#saveGroqModel').click(); assert 'openai/gpt-oss-120b' in page.locator('#groqModel').input_value()
  print('START GROQ', flush=True)
