@@ -1011,7 +1011,7 @@
   });
   $('saveProfileBtn')?.addEventListener('click',()=>{
     const phrase=String($('settingsWakePhrase')?.value||'jarvis').trim();
-    if(phrase.length<2||phrase.length>24||!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$/.test(phrase)){showToast('La palabra clave debe tener entre 2 y 24 letras.');return;}
+    if(phrase.length<2||phrase.length>24||!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$/.test(phrase)){showToast('La frase de activación debe tener entre 2 y 24 letras.');return;}
     const wasWake=wakeEnabled;if(wasWake)stopWakeWord();
     state.guestName=String($('settingsName')?.value||'Huésped').trim().slice(0,28)||'Huésped';
     state.assistantStyle=$('settingsStyle')?.value||'Profesional';
@@ -1080,7 +1080,7 @@
       state.groqModel=setupModel;persist();
       setSetupStep(2);return;
     }
-    if(setupStep===2){const phrase=($('wakePhraseInput').value||'').trim();if(phrase.length<2||phrase.length>24||!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$/.test(phrase)){showToast('Elegí una palabra clave de 2 a 24 letras.');$('wakePhraseInput').focus();return;}setSetupStep(3);return;}
+    if(setupStep===2){const phrase=($('wakePhraseInput').value||'').trim();if(phrase.length<2||phrase.length>24||!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$/.test(phrase)){showToast('Elegí una frase de activación de 2 a 24 letras.');$('wakePhraseInput').focus();return;}setSetupStep(3);return;}
     if(setupStep===3){if(!getGroqConfigured()){setSetupStep(1);showToast('Falta configurar la clave de Groq.');return;}finishSetup();}
   });
   const rememberedName=String(state.guestName||'Huésped').trim()||'Huésped';
@@ -1165,7 +1165,7 @@
   function renderDriving(){
     document.body.classList.toggle('driving-mode',!!state.drivingMode);
     if($('drivingStatusText'))$('drivingStatusText').textContent=state.drivingMode?'Modo conducción activo. Mantené la atención en la ruta y usá la voz solo con configuración previa.':'Interfaz simplificada para reducir distracciones. Usá los controles solo cuando el vehículo esté detenido.';
-    if($('drivingWakeBtn'))$('drivingWakeBtn').textContent=wakeEnabled?'DETENER PALABRA CLAVE':'ACTIVAR PALABRA CLAVE';
+    if($('drivingWakeBtn'))$('drivingWakeBtn').textContent=wakeEnabled?'DETENER ESCUCHA CONTINUA':'ACTIVAR ESCUCHA CONTINUA';
   }
   $('drivingMicBtn')?.addEventListener('click',()=>{$('micBtn')?.click();});
   $('drivingWakeBtn')?.addEventListener('click',()=>{$('toggleWake')?.click();setTimeout(renderDriving,250);});

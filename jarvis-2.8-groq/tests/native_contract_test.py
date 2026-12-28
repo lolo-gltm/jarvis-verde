@@ -53,6 +53,7 @@ assert '.overlay.FloatingBubbleService' in services
 assert '.notifications.JarvisNotificationListenerService' in services
 assert '.assistant.JarvisInteractionService' in services
 assert '.assistant.JarvisSessionService' in services
+assert '.assistant.JarvisRecognitionService' not in services
 assert '.assistant.JarvisRecognitionService' not in services, 'No debe exportarse un RecognitionService ficticio.'
 assert services['.notifications.JarvisNotificationListenerService'].get(ANDROID_NS + 'permission') == 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'
 assert services['.voice.WakeWordService'].get(ANDROID_NS + 'foregroundServiceType') == 'microphone'
@@ -62,6 +63,7 @@ assert application.find('activity').findall('intent-filter')[-1].find('action').
 assistant_xml = ET.parse(ROOT / 'app/src/main/res/xml/jarvis_voice_interaction.xml').getroot()
 assert assistant_xml.get(ANDROID_NS + 'sessionService') == 'com.jarvisverde.app.assistant.JarvisSessionService'
 assert assistant_xml.get(ANDROID_NS + 'recognitionService') is None, 'JARVIS debe usar el reconocedor predeterminado del sistema.'
+assert 'android.speech.RecognitionService' in {intent.find('action').get(ANDROID_NS + 'name') for query in manifest.findall('queries') for intent in query.findall('intent') if intent.find('action') is not None}
 assert any(
     query.find('intent') is not None and
     query.find('intent').find('action') is not None and
@@ -72,6 +74,7 @@ assert 'fun openAssistantSettings()' in bridge and 'launchAssistantSettings()' i
 assert 'class JarvisInteractionService : VoiceInteractionService()' in (JAVA / 'assistant/JarvisInteractionService.kt').read_text('utf-8')
 assert 'startAssistantActivity(intent)' in (JAVA / 'assistant/JarvisSession.kt').read_text('utf-8')
 assert 'class JarvisSessionService : VoiceInteractionSessionService()' in (JAVA / 'assistant/JarvisSessionService.kt').read_text('utf-8')
+assert 'BIND_VOICE_INTERACTION' in services['.assistant.JarvisSessionService'].get(ANDROID_NS + 'permission', '')
 
 vault = (JAVA / 'security/EncryptedPreferenceStore.kt').read_text('utf-8')
 assert 'jarvis_verde' in (JAVA / 'security/AppDataVault.kt').read_text('utf-8')
@@ -86,6 +89,15 @@ assert 'alias = "jarvis_verde"' not in openrouter_vault
 assert 'AES/GCM/NoPadding' in vault and 'LEGACY_IV_SIZE = 12' in vault
 assert 'setRandomizedEncryptionRequired(true)' in vault
 assert 'onJarvisNativeTtsStatus' in activity
+# 2.9.2: the assistant uses the OS recognizer rather than exposing a placeholder provider.
+assert 'RecognitionService()' not in (JAVA / 'assistant').joinpath('JarvisRecognitionService.kt').read_text('utf-8') if (JAVA / 'assistant/JarvisRecognitionService.kt').exists() else True
+assert '¿Activar reconocimiento de voz continuo?' in activity
+assert 'status = if (r.verified) "SUCCESS" else "UNKNOWN"' in actions_kt
+assert 'put("status", "FAILED")' in actions_kt
+assert 'stored && exact' in actions_kt, 'Approximate reminders must not be reported as exactly verified.'
+assert "const ACTION_STATUSES = ['SUCCESS', 'FAILED', 'UNKNOWN']" in core27
+assert "emit('UNKNOWN')" in core27
+assert "ESCUCHA CONTINUA · TRANSCRIPCIÓN ACTIVA" in (PUBLIC / 'app.js').read_text('utf-8')
 assert 'settings.allowFileAccess = false' in activity and 'settings.allowContentAccess = true' in activity
 assert 'settings.safeBrowsingEnabled = true' in activity
 assert 'stopInternal()' in (JAVA / 'voice/VoiceCommandController.kt').read_text('utf-8')

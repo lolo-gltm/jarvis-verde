@@ -854,7 +854,7 @@ body:has(#view-chat.active) .topbar{display:none}
 
   <div class="sheet-title"><span>VOZ</span></div>
   <div class="quick-row">
-    <button type="button" id="wakeToggleBtn" class="pill wake-chip">PALABRA CLAVE · DESACTIVADA</button>
+    <button type="button" id="wakeToggleBtn" class="pill wake-chip">ESCUCHA CONTINUA · DESACTIVADA</button>
     <button type="button" class="pill" data-view="tasks">✓ TAREAS</button>
     <button type="button" class="pill" data-view="actions">⌘ ACCIONES</button>
     <button type="button" class="pill" data-view="dashboard">▦ PANEL</button>
@@ -926,7 +926,7 @@ body:has(#view-chat.active) .topbar{display:none}
       <label class="setup-label">VOZ Y PRIVACIDAD</label>
       <label class="setup-check"><input id="setupVoice" type="checkbox" checked> <span>JARVIS responde en voz alta en español argentino</span></label>
       <label class="setup-check"><input id="setupMemory" type="checkbox"> <span>Permitir que Groq use recuerdos relevantes cuando se los pida</span></label>
-      <label class="setup-label" for="wakePhraseInput">PALABRA CLAVE PERSONAL</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
+      <label class="setup-label" for="wakePhraseInput">FRASE DE ACTIVACIÓN</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
       <label class="setup-check"><input id="wakeOnStart" type="checkbox"> <span>Activar escucha continua cuando abra JARVIS</span></label>
       <p class="small-note">La escucha usa el micrófono y Android puede mostrar una notificación mientras está activa. Podés apagarla desde la pantalla principal.</p>
       <label class="setup-label" for="setupVoiceRate">VELOCIDAD DE LA VOZ</label><select class="setup-select" id="setupVoiceRate"><option value="0.9">Tranquila</option><option value="1" selected>Natural</option><option value="1.12">Rápida</option></select>
