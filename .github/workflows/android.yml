@@ -1,9 +1,11 @@
-name: JARVIS Verde 2.2 OpenRouter APK
+name: LOLO JARVIS VERDE 2.9.2 - GROQ
 
 on:
   push:
-    branches: [main]
+    branches:
+      - jarvis-verde-2.9.2
     paths:
+      - "jarvis-2.8-groq/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -11,27 +13,13 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build JARVIS Verde 2.2 OpenRouter
+  validate-and-build:
+    name: Validate source, test Kotlin and build signed APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
-      - name: Checkout workflow repository
+      - name: Checkout 2.9.2 branch
         uses: actions/checkout@v4
-
-      - name: Download exact JARVIS 2.2 source bundle
-        run: |
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://500e5721-653e-4457-aaa6-7e5cf52b92af.sandbox.floot.app/_cdn/static/a5fb53df-9c41-43f8-8d79-dc0cbb4ef325-JARVIS_VERDE_2_2_GITHUB_BUILD.zip" \
-            --output JARVIS_VERDE_2_2_GITHUB_BUILD.zip
-          unzip -q JARVIS_VERDE_2_2_GITHUB_BUILD.zip -d /tmp/jarvis-source
-          test -f /tmp/jarvis-source/JARVIS_VERDE_2_0_FUENTE_MEJORADA/app/build.gradle.kts
-          cp -a /tmp/jarvis-source/JARVIS_VERDE_2_0_FUENTE_MEJORADA/. .
-
-      - name: Verify requested version
-        run: |
-          grep -q 'versionName = "2.2.0-openrouter"' app/build.gradle.kts
-          grep -q 'OpenRouter' app/src/main/java/com/jarvisverde/app/ai/OpenRouterClient.kt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -52,31 +40,131 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Python and browser test dependencies
+      - name: Set up Python browser tests
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Chromium browser tests
+      - name: Install Python and Chromium test dependencies
+        working-directory: jarvis-2.8-groq
         run: |
           python -m pip install --upgrade pip playwright
           python -m playwright install --with-deps chromium
 
-      - name: Run source, native-contract, core and browser checks
+      - name: Install Node Playwright test dependency
+        working-directory: jarvis-2.8-groq
         run: |
-          python3 tests/native_contract_test.py
-          node tests/core.test.cjs
-          node tests/static.test.cjs
-          node tests/sw.test.cjs
-          python3 tests/app.browser.test.py
+          npm install --no-save playwright
+          npx playwright install chromium
 
-      - name: Run JVM tests and assemble debug APK
-        run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
+      - name: Run existing JavaScript, Python, browser and native-contract suite
+        working-directory: jarvis-2.8-groq
+        run: bash tests/run-suite-once.sh
 
-      - name: Upload JARVIS 2.2 APK
+      - name: Run Kotlin/JVM tests for Debug and Release variants
+        working-directory: jarvis-2.8-groq
+        run: gradle --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest
+
+      - name: Detect available signing secrets
+        id: signing
+        shell: bash
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.JARVIS_DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_STORE_PASSWORD: ${{ secrets.JARVIS_DEBUG_STORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.JARVIS_DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.JARVIS_DEBUG_KEY_PASSWORD }}
+          RELEASE_KEYSTORE_B64: ${{ secrets.JARVIS_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.JARVIS_RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.JARVIS_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.JARVIS_RELEASE_KEY_PASSWORD }}
+        run: |
+          debug_ready=true
+          release_ready=true
+          for value in "$DEBUG_KEYSTORE_B64" "$DEBUG_STORE_PASSWORD" "$DEBUG_KEY_ALIAS" "$DEBUG_KEY_PASSWORD"; do
+            if [[ -z "$value" ]]; then debug_ready=false; fi
+          done
+          for value in "$RELEASE_KEYSTORE_B64" "$RELEASE_STORE_PASSWORD" "$RELEASE_KEY_ALIAS" "$RELEASE_KEY_PASSWORD"; do
+            if [[ -z "$value" ]]; then release_ready=false; fi
+          done
+          echo "debug_ready=$debug_ready" >> "$GITHUB_OUTPUT"
+          echo "release_ready=$release_ready" >> "$GITHUB_OUTPUT"
+
+      - name: Build persistently signed Debug APK and calculate SHA-256
+        if: steps.signing.outputs.debug_ready == 'true'
+        working-directory: jarvis-2.8-groq
+        env:
+          JARVIS_DEBUG_KEYSTORE_BASE64: ${{ secrets.JARVIS_DEBUG_KEYSTORE_BASE64 }}
+          JARVIS_DEBUG_STORE_PASSWORD: ${{ secrets.JARVIS_DEBUG_STORE_PASSWORD }}
+          JARVIS_DEBUG_KEY_ALIAS: ${{ secrets.JARVIS_DEBUG_KEY_ALIAS }}
+          JARVIS_DEBUG_KEY_PASSWORD: ${{ secrets.JARVIS_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$JARVIS_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jarvis-debug.jks"
+          chmod 600 "$RUNNER_TEMP/jarvis-debug.jks"
+          export JARVIS_DEBUG_STORE_FILE="$RUNNER_TEMP/jarvis-debug.jks"
+          gradle --no-daemon :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          sha256sum "$APK" > "$APK.sha256"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$APK.cert.txt"
+          cat "$APK.cert.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed Debug APK, SHA-256 and certificate report
+        if: steps.signing.outputs.debug_ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-VERDE-2.2-OPENROUTER-DEBUG
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: JARVIS-VERDE-2.9.2-GROQ-DEBUG
+          path: |
+            jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk
+            jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk.sha256
+            jarvis-2.8-groq/app/build/outputs/apk/debug/app-debug.apk.cert.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build persistently signed Release APK and calculate SHA-256
+        if: steps.signing.outputs.release_ready == 'true'
+        working-directory: jarvis-2.8-groq
+        env:
+          JARVIS_RELEASE_KEYSTORE_BASE64: ${{ secrets.JARVIS_RELEASE_KEYSTORE_BASE64 }}
+          JARVIS_RELEASE_STORE_PASSWORD: ${{ secrets.JARVIS_RELEASE_STORE_PASSWORD }}
+          JARVIS_RELEASE_KEY_ALIAS: ${{ secrets.JARVIS_RELEASE_KEY_ALIAS }}
+          JARVIS_RELEASE_KEY_PASSWORD: ${{ secrets.JARVIS_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$JARVIS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jarvis-release.jks"
+          chmod 600 "$RUNNER_TEMP/jarvis-release.jks"
+          export JARVIS_RELEASE_STORE_FILE="$RUNNER_TEMP/jarvis-release.jks"
+          gradle --no-daemon :app:assembleRelease
+          APK="app/build/outputs/apk/release/app-release.apk"
+          sha256sum "$APK" > "$APK.sha256"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$APK.cert.txt"
+          cat "$APK.cert.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed Release APK, SHA-256 and certificate report
+        if: steps.signing.outputs.release_ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-VERDE-2.9.2-GROQ-RELEASE
+          path: |
+            jarvis-2.8-groq/app/build/outputs/apk/release/app-release.apk
+            jarvis-2.8-groq/app/build/outputs/apk/release/app-release.apk.sha256
+            jarvis-2.8-groq/app/build/outputs/apk/release/app-release.apk.cert.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Report missing signing configuration without creating an unsigned APK
+        if: ${{ steps.signing.outputs.debug_ready != 'true' || steps.signing.outputs.release_ready != 'true' }}
+        shell: bash
+        run: |
+          {
+            echo "## APK signing status"
+            if [[ "${{ steps.signing.outputs.debug_ready }}" != "true" ]]; then
+              echo "- Debug APK: not built; configure all four JARVIS_DEBUG_* signing secrets."
+            else
+              echo "- Debug APK: signed and uploaded."
+            fi
+            if [[ "${{ steps.signing.outputs.release_ready }}" != "true" ]]; then
+              echo "- Release APK: not built; configure all four JARVIS_RELEASE_* signing secrets."
+            else
+              echo "- Release APK: signed and uploaded."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
