@@ -77,7 +77,7 @@ assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
 assert.match(sw, /jarvis-shell-v33-2-9-3-groq/);
 assert.match(gradle, /versionCode = 33/);
-assert.match(gradle, /versionName = "2\.9\.2-groq"/);
+assert.match(gradle, /versionName = "2\.9\.3-groq"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 assert.match(min, /una sola interfaz principal/i);
