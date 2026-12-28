@@ -23,7 +23,7 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
             // Un solo reintento: se espera lo que pide Groq si es poco; si no, se usa el modelo liviano,
             // que tiene cupo propio. Las consultas con imagen solo se reintentan con el mismo modelo.
             val wait = reply.retryAfterSeconds
-            val textOnly = requestBody.getString("model") != DEFAULT_VISION_MODEL
+            val textOnly = !isVisionModel(requestBody.getString("model"))
             if (wait != null && wait in 1..20) {
                 delay(wait * 1000L)
                 reply = post(key, requestBody)
@@ -222,6 +222,7 @@ class GroqClient(private val keyVault: GroqApiKeyVault) {
         const val DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b"
         const val CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
         private val VISION_MODELS = setOf("qwen/qwen3.8-27b", "meta-models/muse-spark-open")
+        internal fun isVisionModel(model: String): Boolean = model in VISION_MODELS
         private const val MAX_MESSAGE_CHARS = 12_000
         private const val MAX_HISTORY_MESSAGES = 12
         private const val MAX_HISTORY_CHARS = 12_000
