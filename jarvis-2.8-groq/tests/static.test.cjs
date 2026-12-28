@@ -10,6 +10,7 @@ const minCss = fs.readFileSync(path.join(root, 'min.css'), 'utf8');
 const agent = fs.readFileSync(path.join(root, 'agent.js'), 'utf8');
 const projects = fs.readFileSync(path.join(root, 'projects.js'), 'utf8');
 const core = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
+const actioncore = fs.readFileSync(path.join(root, 'actioncore.js'), 'utf8');
 const effects = fs.readFileSync(path.join(root, 'ui-effects.js'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
@@ -104,5 +105,5 @@ console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y acces
 assert.match(app, /youtubeMusic/);
 assert.match(app, /mediaPlaybackStatus/);
 assert.match(agent, /runDirectAction/);
-assert.match(core, /Proveedor multimedia no permitido/);
+assert.match(actioncore, /Proveedor multimedia no permitido/);
 console.log('✓ YouTube Music: búsqueda, sesión y controles validados con confirmación Android');
