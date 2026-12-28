@@ -1042,7 +1042,7 @@
     $('setupNext').textContent=setupStep===3?'INICIAR JARVIS':'CONTINUAR';
     if(setupStep===3){
       const n=($('guestNameInput').value||state.guestName||'Huésped').trim();
-      $('setupSummary').innerHTML=`<b>Huésped:</b> ${escapeHTML(n)}<br><b>IA:</b> Groq · ${escapeHTML(state.groqModel||'openai/gpt-oss-120b')}<br><b>Estilo:</b> ${escapeHTML($('setupStyle').value)}<br><b>Voz:</b> ${$('setupVoice').checked?'Activada':'Desactivada'}<br><b>Memoria compartida:</b> ${$('setupMemory').checked?'Solo recuerdos relevantes':'Desactivada'}<br><b>Palabra clave:</b> ${escapeHTML(($('wakePhraseInput').value||'Jarvis').trim())}<br><b>Escucha automática:</b> ${$('wakeOnStart').checked?'Activada':'Desactivada'}<br><b>Interfaz:</b> Red neuronal holográfica`;
+      $('setupSummary').innerHTML=`<b>Huésped:</b> ${escapeHTML(n)}<br><b>IA:</b> Groq · ${escapeHTML(state.groqModel||'openai/gpt-oss-120b')}<br><b>Estilo:</b> ${escapeHTML($('setupStyle').value)}<br><b>Voz:</b> ${$('setupVoice').checked?'Activada':'Desactivada'}<br><b>Memoria compartida:</b> ${$('setupMemory').checked?'Solo recuerdos relevantes':'Desactivada'}<br><b>Frase de activación:</b> ${escapeHTML(($('wakePhraseInput').value||'Jarvis').trim())}<br><b>Escucha automática:</b> ${$('wakeOnStart').checked?'Activada':'Desactivada'}<br><b>Interfaz:</b> Red neuronal holográfica`;
     }
   }
   function finishSetup(){

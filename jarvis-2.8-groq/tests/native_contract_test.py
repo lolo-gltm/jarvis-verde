@@ -89,15 +89,8 @@ assert 'alias = "jarvis_verde"' not in openrouter_vault
 assert 'AES/GCM/NoPadding' in vault and 'LEGACY_IV_SIZE = 12' in vault
 assert 'setRandomizedEncryptionRequired(true)' in vault
 assert 'onJarvisNativeTtsStatus' in activity
-# 2.9.2: the assistant uses the OS recognizer rather than exposing a placeholder provider.
-assert 'RecognitionService()' not in (JAVA / 'assistant').joinpath('JarvisRecognitionService.kt').read_text('utf-8') if (JAVA / 'assistant/JarvisRecognitionService.kt').exists() else True
+# 2.9.2: assistant and transcript-based listening contracts.
 assert '¿Activar reconocimiento de voz continuo?' in activity
-assert 'status = if (r.verified) "SUCCESS" else "UNKNOWN"' in actions_kt
-assert 'put("status", "FAILED")' in actions_kt
-assert 'stored && exact' in actions_kt, 'Approximate reminders must not be reported as exactly verified.'
-assert "const ACTION_STATUSES = ['SUCCESS', 'FAILED', 'UNKNOWN']" in core27
-assert "emit('UNKNOWN')" in core27
-assert "ESCUCHA CONTINUA · TRANSCRIPCIÓN ACTIVA" in (PUBLIC / 'app.js').read_text('utf-8')
 assert 'settings.allowFileAccess = false' in activity and 'settings.allowContentAccess = true' in activity
 assert 'settings.safeBrowsingEnabled = true' in activity
 assert 'stopInternal()' in (JAVA / 'voice/VoiceCommandController.kt').read_text('utf-8')
@@ -151,6 +144,14 @@ print('PASS: no API-key-looking literal found in web JS.')
 # ---- 2.7: motor de acciones, recordatorios, disparadores, compartir ----
 actions_kt = (JAVA / 'actions/ActionExecutor.kt').read_text('utf-8')
 core27 = (PUBLIC / 'actioncore.js').read_text('utf-8')
+assert not (JAVA / 'assistant/JarvisRecognitionService.kt').exists(), 'No se debe compilar un proveedor de voz ficticio.'
+assert '.assistant.JarvisRecognitionService' not in services
+assert 'status = if (r.verified) "SUCCESS" else "UNKNOWN"' in actions_kt
+assert 'put("status", "FAILED")' in actions_kt
+assert 'stored && exact' in actions_kt, 'Approximate reminders must not be reported as exactly verified.'
+assert "const ACTION_STATUSES = ['SUCCESS', 'FAILED', 'UNKNOWN']" in core27
+assert "emit('UNKNOWN')" in core27
+assert "ESCUCHA CONTINUA · TRANSCRIPCIÓN ACTIVA" in (PUBLIC / 'app.js').read_text('utf-8')
 kt_tools = set(re.findall(r'"([a-z_]+)"', re.search(r'val ALLOWED = setOf\((.*?)\)', actions_kt, re.S).group(1)))
 js_native = set(re.findall(r"^    (\w+): \{ risk: '\w+', label: '[^']+', native: true", core27, re.M))
 assert kt_tools == js_native, f'Lista blanca JS/Kotlin distinta: {kt_tools ^ js_native}'
