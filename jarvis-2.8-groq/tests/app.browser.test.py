@@ -68,8 +68,9 @@ with sync_playwright() as p:
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
   captured_screens.append(filename)
- def open_menu():
-  page.evaluate("(()=>{const s=document.getElementById('sheet'),b=document.getElementById('sheetBackdrop');s.classList.add('show');s.setAttribute('aria-hidden','false');if(b)b.classList.add('show');})()")
+ def go_view(name):
+  page.evaluate("(value) => window.JarvisHost.goView(value)", name)
+  page.wait_for_timeout(25)
  assert page.title()=='JARVIS'
  assert page.locator('#setupOverlay').is_visible()
  print('START ONBOARD', flush=True)
@@ -170,11 +171,11 @@ with sync_playwright() as p:
  assert page.locator('.dock button').count()==1
  print('START MEMORY', flush=True)
  # Automatic memory is inferred from the conversation; no manual memory form exists.
- open_menu(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'; capture_screen('MENU_INTERNO_PRUEBAS')
- page.locator('#messageInput').fill('Prefiero interfaz verde y botones iguales en todas las pantallas')
- page.locator('#textCommandForm button[type=submit]').click()
+ go_view('chat')
+ page.evaluate("window.JarvisHost.sendMessage('Prefiero interfaz verde y botones iguales en todas las pantallas')")
+ page.wait_for_timeout(50)
  assert page.locator('#memoryForm').count()==0
- page.locator('#sheet [data-view="memory"]').click(); assert page.locator('#view-memory').is_visible(); capture_screen('MEMORIA')
+ go_view('memory'); assert page.locator('#view-memory').is_visible(); capture_screen('MEMORIA')
  assert page.locator('.memory-row').count()==1
  assert 'interfaz verde' in page.locator('#memoryList').inner_text()
  page.locator('.memory-delete').last.click(); assert page.locator('.memory-row').count()==0
@@ -183,10 +184,10 @@ with sync_playwright() as p:
  page.locator('#memorySearch').fill('')
  print('START TASKS', flush=True)
  # Go back home; command tests
- page.locator('#view-memory .back-btn').click()
+ go_view('chat')
  def cmd(text):
-  if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
-  page.locator('#messageInput').fill(text); page.locator('#textCommandForm button[type=submit]').click(); page.wait_for_timeout(50)
+  page.evaluate("(value) => window.JarvisHost.sendMessage(value)", text)
+  page.wait_for_timeout(80)
  cmd('mi auto es un BMW E36'); assert page.locator('#memoryList .memory-row').count()==2
  cmd('olvidá el recuerdo de BMW E36'); assert page.locator('#memoryList .memory-row').count()==1; assert 'BMW E36' not in page.locator('#memoryList').inner_text()
  cmd('qué recordás sobre interfaz verde'); assert 'interfaz verde' in page.locator('#chatLog').inner_text()
@@ -214,7 +215,7 @@ with sync_playwright() as p:
  page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0; page.locator('.toast-action').click(); assert page.locator('.task-item').count()==1; page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0
  print('START TIMERS', flush=True)
  # timers
- page.locator('#view-tasks .back-btn').click()
+ go_view('chat')
  cmd('temporizador de cinco minutos'); assert page.locator('.timer').count()==1
  assert 'Mantené JARVIS abierto' in page.locator('#chatLog').inner_text(), 'El aviso debe aclarar la limitación de segundo plano.'
  cmd('temporizador de diez minutos'); assert page.locator('.timer').count()==2
@@ -237,18 +238,18 @@ with sync_playwright() as p:
  page.locator('#chatSearch').fill('')
  print('START ACTIONS', flush=True)
  # Actions opens a confirmation card and only allowlisted URL
- page.locator('#sheet [data-view="actions"]:visible').click(); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
+ go_view('actions'); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
  link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/'); capture_screen('ACCION_CON_CONFIRMACION')
- page.locator('#view-actions .back-btn').click()
+ go_view('chat')
  # Every direct app shortcut must be parsed locally, including accented Spanish commands.
  for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí Calendario','https://calendar.google.com/')]:
   cmd(phrase); href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
- cmd('llamá +5492611234567'); assert page.locator('#pendingAction a').get_attribute('href').startswith('tel:+5492611234567'); page.locator('#sheetBackdrop').click(position={'x':5,'y':5}); page.locator('#pendingAction button').click()
+ cmd('llamá +5492611234567'); assert page.locator('#pendingAction a').get_attribute('href').startswith('tel:+5492611234567'); page.locator('#mPending .m-cancel').click()
  cmd('mandá sms a +5492611234567 hola'); assert page.locator('#pendingAction a').get_attribute('href').startswith('sms:+5492611234567?body=')
  print('START SETTINGS', flush=True)
  # Settings save
- if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.locator('#sheet [data-view="settings"]:visible').click(); page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
+ go_view('settings')
+  page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
  page.locator('#assistantSettingsBtn').click(); assert page.evaluate('window.__nativeCalls.assistantSettings')==1
  page.locator('#groqModel').fill('openai/gpt-oss-120b'); page.locator('#saveGroqModel').click(); assert 'openai/gpt-oss-120b' in page.locator('#groqModel').input_value()
  print('START GROQ', flush=True)
@@ -261,11 +262,10 @@ with sync_playwright() as p:
  page.locator('#saveGroqModel').click(); assert page.evaluate('JSON.parse(window.__lastSavedState).groqModel')=='qwen/qwen3.8-27b'
  page.locator('#groqModel').fill('openai/gpt-oss-120b'); page.locator('#saveGroqModel').click()
  # Native dashboard and Groq chat call
- open_menu(); page.locator('#sheet [data-view="dashboard"]:visible').click(); assert page.locator('#dashBatteryValue').inner_text()=='89%'; assert 'ACTIVO' in page.locator('#dashGroqValue').inner_text(); capture_screen('PANEL')
+ go_view('dashboard'); assert page.locator('#dashBatteryValue').inner_text()=='89%'; assert 'ACTIVO' in page.locator('#dashGroqValue').inner_text(); capture_screen('PANEL')
  page.locator('#dashCopyLast').click(); assert page.evaluate('window.__nativeCalls.copy')==1
  page.locator('#dashShareLast').click(); assert page.evaluate('window.__nativeCalls.share')==1
- if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.evaluate('window.__failAskNext=true'); page.locator('#messageInput').fill('Explicame brevemente qué es una red neuronal'); page.locator('#messageInput').press('Enter'); page.wait_for_timeout(80)
+ go_view('chat'); page.evaluate('window.__failAskNext=true'); cmd('Explicame brevemente qué es una red neuronal');
  assert 'Fallo simulado' in page.locator('#chatLog').inner_text()
  assert page.locator('button[aria-label="Reintentar respuesta de Groq"]').count()==1
  page.locator('button[aria-label="Reintentar respuesta de Groq"]').evaluate('(el)=>el.click()'); page.wait_for_timeout(100)
@@ -274,8 +274,7 @@ with sync_playwright() as p:
  assert page.evaluate('window.__lastAskPayload.model')=='openai/gpt-oss-120b'
  print('START NATIVE', flush=True)
  # Voice bridge callbacks, wake word, screen capture approval/cancel
- if 'show' in (page.locator('#sheet').get_attribute('class') or ''): page.locator('#sheetBackdrop').click(position={'x':5,'y':5})
- page.locator('#view-dashboard .back-btn').click(); page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==1
+ go_view('chat'); page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==1
  page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.stopVoice')==1
  page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==2
  page.evaluate("window.onJarvisNativeDictationResult('Hola JARVIS')")
@@ -297,18 +296,17 @@ with sync_playwright() as p:
  page.evaluate("Object.defineProperty(window,'speechSynthesis',{configurable:true,value:undefined}); window.SpeechSynthesisUtterance=undefined; document.getElementById('testVoice').click();")
  assert 'TextToSpeech nativo de Android' in page.locator('#toast').inner_text()
  # Re-enter settings so its diagnostic status is refreshed with WebView capabilities.
- open_menu(); page.locator('#sheet [data-view="settings"]:visible').click()
+ go_view('settings')
  assert 'SALIDA TTS NO DISPONIBLE' in page.locator('#voiceSettingsStatus').inner_text()
  # Optional native TTS bridge is exercised separately; this method is not in the current v1.4 APK.
  page.evaluate("window.JarvisNative.speakText=(text,rate)=>{window.__nativeCalls.tts++;window.__lastTts={text,rate};setTimeout(()=>window.onJarvisNativeTtsStatus('done'),15);return 'STARTED'};window.JarvisNative.stopSpeaking=()=>{window.__nativeCalls.stopTts++;return 'OK'};document.getElementById('testVoice').click();")
  assert page.evaluate('window.__nativeCalls.tts')==1
  assert page.evaluate('window.__lastTts.rate')==1
  # Stop command routes to the optional native TTS stop method.
- open_menu(); page.locator('#messageInput').fill('silencio'); page.locator('#messageInput').press('Enter'); page.wait_for_timeout(30)
+ cmd('silencio'); page.wait_for_timeout(30)
  assert page.evaluate('window.__nativeCalls.stopTts')==1
  # Continue with wake-word and screen-capture tests.
- if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.evaluate("window.__nextWakeResult='PERMISSION_REQUIRED'"); page.locator('#wakeToggleBtn').click()
+ go_view('settings'); page.evaluate("window.__nextWakeResult='PERMISSION_REQUIRED'"); page.locator('#wakeToggleBtn').click()
  assert 'Falta permiso de micrófono' in page.locator('#toast').inner_text()
  assert 'active' not in (page.locator('#wakeToggleBtn').get_attribute('class') or '')
  page.locator('#wakeToggleBtn').click(); assert page.evaluate('window.__nativeCalls.startWake')==2
@@ -320,8 +318,7 @@ with sync_playwright() as p:
  assert page.locator('#view-chat').is_visible()
  assert page.evaluate('window.__nativeCalls.stopWake')==before_assistant_stop+1, 'La activación por botón debe pausar la palabra clave antes del dictado manual.'
  assert page.evaluate('window.__nativeCalls.startVoice')==before_assistant_voice+1, 'La activación por botón debe iniciar el dictado nativo.'
- if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.locator('#screenViewBtn').click(); assert page.evaluate('window.__nativeCalls.screen')==1
+ go_view('dashboard'); page.locator('#screenViewBtn').click(); assert page.evaluate('window.__nativeCalls.screen')==1
  # Provide a minimal valid JPG payload; preview is private until user confirms
  page.evaluate("window.onJarvisNativeScreenCapture('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9k=')")
  assert page.locator('#screenReviewOverlay').is_visible()
@@ -348,8 +345,8 @@ with sync_playwright() as p:
  page.evaluate('window.setTimeout=window.__realSetTimeout;window.clearTimeout=window.__realClearTimeout;')
  print('START JARVIS 2.0 MODULES', flush=True)
  def open_view(name):
-  if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
-  page.locator(f'#sheet [data-view="{name}"]:visible').click()
+  go_view(name)
+  assert page.locator(f'#view-{name}').is_visible()
   capture_screen(name.upper())
  # Proyectos is the existing code workspace. No separate vehicle encyclopedia view exists in this app.
  open_view('projects')
@@ -382,19 +379,16 @@ with sync_playwright() as p:
  assert page.evaluate("JSON.parse(window.JarvisNative.floatingBubbleStatus()).active") is True
  print('PASS: agent, routines, driving, notifications and security panels', flush=True)
  # 2.2: local daily briefing and Pomodoro controls.
- page.evaluate("document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.querySelector('#view-dashboard').classList.add('active')")
+ go_view('dashboard')
  page.locator('#buildDailyBriefing').click(); assert 'no se envió a Groq' in page.locator('#dailyBriefingOutput').inner_text()
  page.locator('#startFocusBtn').click(); assert 'Concentración · 25 minutos' in page.locator('#timerList').inner_text()
  page.locator('#startFocusBtn').click(); assert 'sesión Focus activa' in page.locator('#toast').inner_text()
- page.evaluate("document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.querySelector('#view-settings').classList.add('active')")
+ go_view('settings')
  page.locator('#responseBudget').select_option('detailed')
- if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.locator('#messageInput').fill('Comprobá el límite detallado de respuesta')
- page.locator('#textCommandForm button[type=submit]').click(); page.wait_for_timeout(80)
+ go_view('chat'); cmd('Comprobá el límite detallado de respuesta')
  assert page.evaluate('window.__lastAskPayload.maxTokens')==4096
  print('START BACKUP', flush=True)
- if 'show' in (page.locator('#sheet').get_attribute('class') or ''): page.locator('#sheet [data-view="dashboard"]:visible').click()
- else: open_menu(); page.locator('#sheet [data-view="dashboard"]:visible').click()
+ go_view('dashboard')
  # The real Android WebView lacks JS Notification support; diagnostics must disclose that.
  page.evaluate("Object.defineProperty(window,'Notification',{configurable:true,value:undefined}); document.getElementById('dashRefreshStatus').click();")
  assert 'Requiere servicio nativo Android' in page.locator('#statusDetails').inner_text(), 'Debe advertir que los avisos requieren integración nativa.'
