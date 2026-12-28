@@ -53,7 +53,7 @@ assert '.overlay.FloatingBubbleService' in services
 assert '.notifications.JarvisNotificationListenerService' in services
 assert '.assistant.JarvisInteractionService' in services
 assert '.assistant.JarvisSessionService' in services
-assert '.assistant.JarvisRecognitionService' in services
+assert '.assistant.JarvisRecognitionService' not in services, 'No debe exportarse un RecognitionService ficticio.'
 assert services['.notifications.JarvisNotificationListenerService'].get(ANDROID_NS + 'permission') == 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'
 assert services['.voice.WakeWordService'].get(ANDROID_NS + 'foregroundServiceType') == 'microphone'
 assert services['.capture.ScreenCaptureService'].get(ANDROID_NS + 'foregroundServiceType') == 'mediaProjection'
@@ -61,7 +61,13 @@ assert services['.assistant.JarvisInteractionService'].get(ANDROID_NS + 'permiss
 assert application.find('activity').findall('intent-filter')[-1].find('action').get(ANDROID_NS + 'name') == 'android.intent.action.ASSIST'
 assistant_xml = ET.parse(ROOT / 'app/src/main/res/xml/jarvis_voice_interaction.xml').getroot()
 assert assistant_xml.get(ANDROID_NS + 'sessionService') == 'com.jarvisverde.app.assistant.JarvisSessionService'
-assert assistant_xml.get(ANDROID_NS + 'recognitionService') == 'com.jarvisverde.app.assistant.JarvisRecognitionService'
+assert assistant_xml.get(ANDROID_NS + 'recognitionService') is None, 'JARVIS debe usar el reconocedor predeterminado del sistema.'
+assert any(
+    query.find('intent') is not None and
+    query.find('intent').find('action') is not None and
+    query.find('intent').find('action').get(ANDROID_NS + 'name') == 'android.speech.RecognitionService'
+    for query in manifest.findall('queries')
+), 'Debe declararse la consulta del servicio de reconocimiento predeterminado para Android 11+.'
 assert 'fun openAssistantSettings()' in bridge and 'launchAssistantSettings()' in bridge
 assert 'class JarvisInteractionService : VoiceInteractionService()' in (JAVA / 'assistant/JarvisInteractionService.kt').read_text('utf-8')
 assert 'startAssistantActivity(intent)' in (JAVA / 'assistant/JarvisSession.kt').read_text('utf-8')
@@ -164,7 +170,7 @@ assert 'filterTouchesWhenObscured' in activity
 assert 'setPositiveButton("Permitir una vez")' in activity and 'setNegativeButton("Cancelar")' in activity
 assert 'La IA no puede aprobarla por vos.' in activity
 assert '¿Permitir una escucha puntual?' in activity
-assert '¿Activar escucha continua?' in activity
+assert '¿Activar reconocimiento de voz continuo?' in activity
 assert 'notificación persistente' in activity and 'Palabra clave:' in activity
 assert '"provider"' not in openrouter_client, 'Groq does not accept OpenRouter provider routing.'
 assert 'openrouter' not in openrouter_client.lower()

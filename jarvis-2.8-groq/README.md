@@ -53,13 +53,20 @@ Este proyecto es una reconstrucción editable a partir de las cinco APK proporci
 - `app/src/main/java/com/jarvisverde/app/`: host Android nuevo para WebView y puente `JarvisNative`.
 - `security/`: almacén AES-GCM respaldado por AndroidKeyStore. El estado local conserva el alias/formato histórico (`jarvis_verde`, `jarvis_verde_seguro`); la clave Groq usa un almacén separado (`jarvis_groq_credentials`, alias `jarvis_groq_api_key_v1`); al iniciar se borra la clave OpenRouter vieja.
 - `ai/`: cliente nativo Groq Chat Completions, sin clave incrustada en el código.
-- `voice/`: dictado de una sola orden y servicio visible de escucha continua mediante Android SpeechRecognizer.
+- `voice/`: dictado de una sola orden y servicio visible de escucha continua mediante el SpeechRecognizer predeterminado de Android; la frase se compara en la transcripción, no hay detector hotword DSP local.
 - `capture/`: servicio MediaProjection de una captura puntual, con revisión en la interfaz antes de enviar imagen a Groq.
 - `overlay/`: burbuja flotante Android arrastrable, con permiso de superposición solicitado al usuario y estados confirmados por el servicio.
 - `notifications/`: lector opcional de avisos; guarda hasta 40 previsualizaciones con AES-GCM/AndroidKeyStore y nunca las envía a Groq automáticamente.
 - `assistant/`: integración `VoiceInteractionService` restaurada desde la fuente 1.6 para elegir JARVIS como asistente digital y abrir el chat manteniendo presionado el botón de encendido.
 - `.github/workflows/android.yml`: compilación reproducible en GitHub Actions, sin filtro `paths`; permite ejecución manual desde Actions.
 - `tests/`: pruebas del núcleo web, estructura, service worker, contrato JS/Android y recorrido en Chromium simulado.
+
+
+## Endurecimiento Android 2.9.2
+
+Se eliminó del manifiesto el stub exportado `JarvisRecognitionService`, que no implementaba reconocimiento y respondía siempre con error. La integración de asistente conserva `VoiceInteractionService` y `VoiceInteractionSessionService`; el dictado usa `SpeechRecognizer.createSpeechRecognizer(context)` y el proveedor predeterminado de Android. Se mantiene la consulta de `android.speech.RecognitionService` requerida para la visibilidad de servicios en Android 11+.
+
+La frase configurada no es detección local de bajo consumo: se compara contra el texto reconocido. JARVIS muestra ese límite en Ajustes y al activar la escucha continua.
 
 ## Versiones examinadas
 
@@ -92,7 +99,7 @@ Las cinco subidas nuevas eran idénticas byte por byte a los archivos equivalent
 
 ## Límites conocidos
 
-1. La escucha continua usa `SpeechRecognizer`, no un detector DSP de palabra clave. Puede depender de red, consumir batería, sufrir interrupciones y no garantiza escucha permanente con pantalla apagada.
+1. La escucha continua compara la frase de activación dentro de transcripciones de `SpeechRecognizer`; no es un detector hotword DSP local. El proveedor predeterminado del sistema puede usar red, consumir batería y detenerse. No garantiza escucha permanente con pantalla apagada.
 2. Android 14/15 requiere iniciar los servicios de micrófono desde una situación permitida y el usuario debe conceder permisos. El servicio tiene notificación visible y acción para detenerlo; no se reinicia desde el arranque.
 3. La captura exige consentimiento explícito de Android en cada sesión; la imagen vuelve a la app para que el usuario la revise.
 4. La burbuja y el lector de notificaciones están incorporados en la fuente, pero todavía requieren compilación y validación en un Android real. La burbuja depende del permiso «Mostrar sobre otras apps»; el lector depende del acceso especial a notificaciones. Ambos son opt-in y no se conceden en silencio.
@@ -163,7 +170,7 @@ La sintaxis JavaScript, las 16 pruebas del núcleo, las pruebas estáticas, Serv
 
 ## Mejoras 2.4 — integración del asistente digital
 
-- Se recuperó de la fuente entregada 1.6 el servicio de interacción por voz de Android (`VoiceInteractionService`, sesión y servicio de reconocimiento requerido por la declaración del asistente).
+- Se recuperó de la fuente entregada 1.6 la integración `VoiceInteractionService` y `VoiceInteractionSessionService`. El dictado y el reconocimiento usan `SpeechRecognizer` del sistema; JARVIS no implementa un proveedor `RecognitionService` propio.
 - El manifest vuelve a exponer JARVIS en el selector de asistente digital de Android y añade el intent `ASSIST` a la actividad.
 - Cuando Android invoca JARVIS, la app espera a que WebView termine de cargar, abre el chat y solicita dictado nativo; si la palabra clave estaba activa, la pausa antes de abrir el micrófono manual para evitar dos escuchas simultáneas.
 - Se añadió un acceso en Ajustes para abrir la pantalla de voz/asistente de Android. El usuario debe elegir JARVIS manualmente y conceder el permiso de micrófono.
