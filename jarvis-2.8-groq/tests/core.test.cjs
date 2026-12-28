@@ -20,6 +20,17 @@ test('busca recuerdos por términos relevantes', () => {
   assert.equal(C.rankMemories(list, 'BMW').length, 1);
   assert.equal(C.rankMemories(list, 'BMW')[0].text, 'Tengo un BMW E36');
 });
+test('la búsqueda de memoria tolera una errata y prioriza recuerdos fijados', () => {
+  const list = [
+    { id: 'older', text: 'Tengo un Volkswagen Golf', category: 'Autos', updatedAt: '2026-01-01' },
+    { id: 'pinned', text: 'Mi Volkswagen tiene motor TSI', category: 'Autos', pinned: true, updatedAt: '2026-01-02' },
+    { id: 'other', text: 'Me gusta el color verde', category: 'Preferencias', updatedAt: '2026-01-03' }
+  ];
+  const typo = C.rankMemories(list, 'Volkswgen');
+  assert.equal(typo.length, 2);
+  assert.equal(typo[0].id, 'pinned');
+  assert.equal(C.rankMemories(list, 'Autos').length, 2);
+});
 test('reconoce palabra clave configurable y extrae orden', () => {
   assert.deepEqual(C.splitConfiguredWakeCommand('Hola Jarvis abrí YouTube', 'Jarvis'), {triggered:true, command:'abrí YouTube'});
   assert.equal(C.splitConfiguredWakeCommand('Hola Atlas abrí YouTube', 'Jarvis').triggered, false);

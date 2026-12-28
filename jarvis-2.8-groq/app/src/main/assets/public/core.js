@@ -67,18 +67,47 @@
     return { ok: true, updated: false, item, items: next.slice(0, 80) };
   }
 
+  function withinOneEdit(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a.length === b.length) {
+      const mismatches = [];
+      for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) mismatches.push(i);
+      if (mismatches.length <= 1) return true;
+      if (mismatches.length !== 2) return false;
+      const i = mismatches[0], j = mismatches[1];
+      return j === i + 1 && a[i] === b[j] && a[j] === b[i];
+    }
+    const longer = a.length > b.length ? a : b;
+    const shorter = a.length > b.length ? b : a;
+    let i = 0, j = 0, edits = 0;
+    while (i < longer.length && j < shorter.length) {
+      if (longer[i] === shorter[j]) { i += 1; j += 1; continue; }
+      edits += 1;
+      if (edits > 1) return false;
+      i += 1;
+    }
+    return true;
+  }
+
   function rankMemories(list, query, limit = 6) {
     const memories = Array.isArray(list) ? list : [];
+    const normalizedQuery = normalize(query);
     const words = tokens(query);
-    if (!words.length) return memories.slice(0, Math.min(limit, 4));
+    if (!words.length && !normalizedQuery) return memories.slice(0, Math.min(limit, 4));
     return memories.map(memory => {
       const memoryTokens = tokens(memory.text);
       let score = 0;
       for (const word of words) {
         if (memoryTokens.includes(word)) score += 3;
-        else if (memoryTokens.some(token => token.includes(word) || word.includes(token))) score += 1;
+        else if (memoryTokens.some(token => token.length >= 4 && (token.startsWith(word) || word.startsWith(token) || token.includes(word) || word.includes(token)))) score += 1;
+        else if (word.length >= 3 && memoryTokens.some(token => token.length >= 3 && withinOneEdit(token, word))) score += 1;
       }
-      if (normalize(memory.text).includes(normalize(query))) score += 5;
+      if (normalizedQuery && normalize(memory.text).includes(normalizedQuery)) score += 5;
+      const labels = [memory.category, ...(Array.isArray(memory.tags) ? memory.tags : [])]
+        .filter(Boolean).map(normalize);
+      if (normalizedQuery && labels.includes(normalizedQuery)) score += 3;
+      if (memory.pinned) score += 1;
       return { memory, score };
     }).filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score || String(b.memory.updatedAt || b.memory.createdAt || '').localeCompare(String(a.memory.updatedAt || a.memory.createdAt || '')))
