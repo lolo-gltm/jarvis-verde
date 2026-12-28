@@ -23,6 +23,9 @@ srv.listen(0, async () => {
     };
   });
   await pg.goto(base); await pg.waitForTimeout(3000);
+  // This legacy-focused suite exercises internal agent panels; production stays on the single primary screen.
+  await pg.evaluate(() => { window.__JARVIS_TEST_MODULES__ = true; document.body.classList.remove('ui-min', 'min-home-on'); });
+  await pg.waitForTimeout(80);
   const msgs = () => pg.evaluate(() => window.JarvisHost.state().messages.map(m => m.text));
   const last = async () => (await msgs()).slice(-1)[0] || '';
   const say = async (t) => { await pg.evaluate(t => window.JarvisHost.sendMessage(t), t); await pg.waitForTimeout(350); };
