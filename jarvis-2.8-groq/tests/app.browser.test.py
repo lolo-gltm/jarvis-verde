@@ -279,6 +279,17 @@ with sync_playwright() as p:
  assert page.evaluate("window.__nativeCalls.mediaActions.length") == 2
  cmd('volvé a la canción anterior en YouTube Music'); page.wait_for_timeout(120)
  assert page.evaluate("window.__nativeCalls.mediaActions.length") == 3
+ cmd('busca Blinding Lights en Spotify')
+ spotify_url=page.locator('#pendingAction a').get_attribute('href')
+ assert spotify_url.startswith('https://open.spotify.com/search/'), f'No preparó Spotify: {spotify_url}'
+ assert 'Blinding' in spotify_url
+ page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
+ page.evaluate("window.__mediaStatus={ok:true,available:true,title:'Blinding Lights',artist:'The Weeknd',playing:true,state:'reproduciendo'}")
+ cmd('qué canción está sonando en Spotify')
+ assert 'Blinding Lights' in page.locator('#chatLog').inner_text() and 'The Weeknd' in page.locator('#chatLog').inner_text()
+ cmd('pausá Spotify'); page.wait_for_timeout(120)
+ assert page.evaluate("window.__nativeCalls.mediaActions.length") == 4
+ assert page.evaluate("window.__nativeCalls.mediaActions[3].args.provider") == 'spotify'
  page.evaluate("window.__mediaStatus={ok:false,available:false,needsAccess:true,error:'Permiso requerido'}")
  cmd('qué canción está sonando')
  assert 'activá el acceso a notificaciones' in page.locator('#chatLog').inner_text().lower()
