@@ -200,7 +200,10 @@ assert 'setPositiveButton("Permitir una vez")' in activity and 'setNegativeButto
 assert 'La IA no puede aprobarla por vos.' in activity
 assert '¿Permitir una escucha puntual?' in activity
 assert '¿Activar reconocimiento de voz continuo?' in activity
-assert 'notificación persistente' in activity and 'Palabra clave:' in activity
+wake_service = (JAVA / 'voice/WakeWordService.kt').read_text('utf-8')
+assert 'startForeground' in wake_service
+assert 'Reconocimiento Android · frase: $wakePhrase' in wake_service
+assert '.addAction(0, "Detener micrófono", stopIntent)' in wake_service
 assert '"provider"' not in openrouter_client, 'Groq does not accept OpenRouter provider routing.'
 assert 'openrouter' not in openrouter_client.lower()
 assert 'THINK_BLOCK' in openrouter_client
