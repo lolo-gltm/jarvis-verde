@@ -1,4 +1,4 @@
-/* JARVIS Verde 2.9.6 — una sola interfaz principal, controlada por voz. */
+/* JARVIS Verde 2.9.7 — una sola interfaz principal, controlada por voz. */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
@@ -283,12 +283,12 @@
         var wobble=1+energy*.06*Math.sin(time/190+point[3]*12);
         var px=w/2+x*radius*wobble, py=w/2+y*radius*wobble;
         ctx.globalAlpha=.2+.8*depth;
-        ctx.fillStyle=classes.contains('listening')?'#00b374':classes.contains('thinking')?'#008f5d':classes.contains('speaking')?'#00a36a':'#00875a';
+        ctx.fillStyle=classes.contains('listening')?'#a0d7bb':classes.contains('thinking')?'#4ba987':classes.contains('speaking')?'#66b894':'#269879';
         ctx.beginPath();ctx.arc(px,py,(.8+depth*2)*(w/480)*1.2,0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
       if(energy>.04){
-        ctx.strokeStyle='#00a36a';ctx.lineWidth=1.6;
+        ctx.strokeStyle='#66b894';ctx.lineWidth=1.6;
         for(var ring=0;ring<3;ring++){
           var progress=(time/1700+ring/3)%1;
           ctx.globalAlpha=(1-progress)*.34*energy;

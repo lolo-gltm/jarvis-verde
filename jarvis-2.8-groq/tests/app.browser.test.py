@@ -67,7 +67,7 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_6_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_7_{name}.png'
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename))
   captured_screens.append(filename)
@@ -77,6 +77,7 @@ with sync_playwright() as p:
   page.evaluate("() => { window.scrollTo(0,0); const view=document.querySelector('.view.active'); if(view)view.scrollTop=0; }")
  assert page.title()=='JARVIS'
  assert page.locator('#setupOverlay').is_visible()
+ capture_screen('CONFIGURACION_INICIAL')
  print('START ONBOARD', flush=True)
  # onboarding step zero validation then identity
  page.locator('#setupNext').click(); assert page.locator('#toast').inner_text().startswith('Escribí el nombre')
@@ -89,10 +90,12 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_6_BROWSER_PREVIEW.png'),full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_7_BROWSER_PREVIEW.png'),full_page=True)
  capture_screen('INICIO_PRINCIPAL')
  # Una sola pantalla: historial, ajustes, escribir, micrófono y agregar.
  assert page.locator('#minHome').is_visible()
+ theme=page.evaluate("""() => { const s=getComputedStyle(document.body); return {background:s.getPropertyValue('--m-bg').trim().toLowerCase(),accent:s.getPropertyValue('--m-acc').trim().toLowerCase()}; }""")
+ assert theme=={'background':'#0b1511','accent':'#268e70'}, f'Tema principal incorrecto: {theme}'
  assert page.locator('#minHome button:visible').count()==4
  assert page.locator('#minHome input:visible').count()==0
  assert not page.locator('.shell').is_visible()

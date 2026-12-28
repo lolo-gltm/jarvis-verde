@@ -34,11 +34,13 @@ assert.doesNotMatch(`${app}\n${core}\n${effects}`, /\beval\s*\(|new\s+Function\s
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
-assert.match(manifest.name, /2\.9\.4/);
-assert.match(sw, /jarvis-shell-v36-2-9-6-groq/);
+assert.match(manifest.name, /2\.9\.7/);
+assert.equal(manifest.theme_color, '#081010');
+assert.equal(manifest.background_color, '#081010');
+assert.match(sw, /jarvis-shell-v37-2-9-7-groq/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
-assert.match(gradle, /versionCode = 36/);
-assert.match(gradle, /versionName = "2\.9\.6-groq"/);
+assert.match(gradle, /versionCode = 37/);
+assert.match(gradle, /versionName = "2\.9\.7-groq"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
@@ -79,9 +81,9 @@ for (const action of ['whatsapp','gmail','maps','instagram','facebook','browser'
 assert.ok(!home.includes('jarvis-aster-red-launcher'),'El fondo retirado no debe volver');
 assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
-assert.match(sw, /jarvis-shell-v36-2-9-6-groq/);
-assert.match(gradle, /versionCode = 36/);
-assert.match(gradle, /versionName = "2\.9\.6-groq"/);
+assert.match(sw, /jarvis-shell-v37-2-9-7-groq/);
+assert.match(gradle, /versionCode = 37/);
+assert.match(gradle, /versionName = "2\.9\.7-groq"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 assert.match(min, /una sola interfaz principal/i);
@@ -109,3 +111,14 @@ assert.match(app, /mediaPlaybackStatus/);
 assert.match(agent, /runDirectAction/);
 assert.match(actioncore, /Proveedor multimedia no permitido/);
 console.log('✓ YouTube Music: búsqueda, sesión y controles validados con confirmación Android');
+
+const androidStyles = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'res', 'values', 'styles.xml'), 'utf8');
+const nativeActivity = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'java', 'com', 'jarvisverde', 'app', 'MainActivity.kt'), 'utf8');
+assert.match(unified, /--m-acc:#268e70/);
+assert.match(unified, /--m-bg:#0b1511/);
+assert.match(unified, /#081010/);
+assert.match(androidStyles, /jarvis_background">#081010/);
+assert.match(androidStyles, /jarvis_green">#268E70/);
+assert.match(nativeActivity, /window\.statusBarColor = Color\.rgb\(8, 16, 16\)/);
+assert.match(nativeActivity, /window\.navigationBarColor = Color\.rgb\(8, 16, 16\)/);
+console.log('✓ paleta Bosque Esmeralda aplicada a la interfaz y a las barras nativas de Android');

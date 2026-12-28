@@ -229,3 +229,12 @@ print('PASS: native action approval is mandatory, one at a time, and only while 
 print('PASS: mic dictation and continuous listening require separate Android-owned confirmation.')
 print('PASS: Groq calls go straight to api.groq.com with no third-party routing.')
 print('PASS: WebView only loads packaged assets.')
+
+# 2.9.7: Android's native window chrome follows the dark emerald theme.
+assert 'window.statusBarColor = Color.rgb(8, 16, 16)' in activity
+assert 'window.navigationBarColor = Color.rgb(8, 16, 16)' in activity
+assert 'isAppearanceLightStatusBars = false' in activity
+assert 'isAppearanceLightNavigationBars = false' in activity
+assert '<color name="jarvis_background">#081010</color>' in (ROOT / 'app/src/main/res/values/styles.xml').read_text('utf-8')
+assert '<color name="jarvis_green">#268E70</color>' in (ROOT / 'app/src/main/res/values/styles.xml').read_text('utf-8')
+print('PASS: Android status/navigation bars, native dialogs and WebView use the dark emerald palette.')

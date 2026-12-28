@@ -300,13 +300,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun configureWindow() {
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
+        window.statusBarColor = Color.rgb(8, 16, 16)
+        window.navigationBarColor = Color.rgb(8, 16, 16)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
         }
     }
 
@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
             .build()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(11, 21, 17))
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true

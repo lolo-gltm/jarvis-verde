@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "LOLO JARVIS VERDE 2.9.4 - Groq",
-  "short_name": "JARVIS 2.9.4",
+  "name": "LOLO JARVIS VERDE 2.9.7 - Groq",
+  "short_name": "JARVIS 2.9.7",
   "description": "JARVIS con interfaz única controlada por voz, voz, memoria y Groq.",
   "lang": "es-AR",
   "start_url": "./",
@@ -12,8 +12,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#03070d",
-  "theme_color": "#0a0b11",
+  "background_color": "#081010",
+  "theme_color": "#081010",
   "icons": [
     {
       "src": "icons/jarvis-192.png",
