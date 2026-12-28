@@ -1196,12 +1196,13 @@
 
   function renderNotifications(){
     const list=$('notificationList');if(!list)return;list.textContent='';
+    const clearButton=$('notificationClearBtn');if(clearButton)clearButton.disabled=false;
     let status={enabled:false};let items=[];
     if(window.JarvisNative&&typeof window.JarvisNative.notificationAccessStatus==='function')status=parseNativeJson(window.JarvisNative.notificationAccessStatus(),status);
     if(window.JarvisNative&&typeof window.JarvisNative.recentNotifications==='function')items=parseNativeJson(window.JarvisNative.recentNotifications(),[]);
     if($('notificationAccessLabel'))$('notificationAccessLabel').textContent=status.enabled?'Acceso activado':'Acceso desactivado';
     if(!Array.isArray(items)){
-      if($('notificationCount'))$('notificationCount').textContent='—';
+      if($('notificationCount'))$('notificationCount').textContent='—';if(clearButton)clearButton.disabled=true;
       const error=document.createElement('div');error.className='empty';
       error.textContent='No pude leer los avisos cifrados. No borré ni reemplacé esos datos. '+String(items&&items.error||'Revisá el estado del almacenamiento seguro.');
       list.append(error);return;
