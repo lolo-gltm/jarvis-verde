@@ -45,7 +45,7 @@ bridge=r'''<script>
   saveProjectCopy:()=>{calls.saveProjectCopy=(calls.saveProjectCopy||0)+1;return 'REQUESTED'},
   openNotificationAccessSettings:()=> 'OK',
   mediaPlaybackStatus:()=>JSON.stringify(window.__mediaStatus||{ok:true,available:false,provider:'YouTube Music'}),
-  executeActionAsync:(id,request)=>{const action=JSON.parse(request);calls.mediaActions.push(action);setTimeout(()=>window.onJarvisNativeActionResult(id,JSON.stringify({ok:true,status:'UNKNOWN',verified:false,detail:'Envié el comando a la sesión de YouTube Music.'})),20);return 'PENDING_CONFIRMATION'}
+  executeActionAsync:(id,request)=>{const action=JSON.parse(request);calls.mediaActions.push(action);setTimeout(()=>window.onJarvisNativeActionResult(id,JSON.stringify({ok:true,status:'UNKNOWN',verified:false,detail:'Envié el comando a la sesión multimedia.'})),20);return 'PENDING_CONFIRMATION'}
  };
  window.confirm=()=>true;
 })();
@@ -260,9 +260,12 @@ with sync_playwright() as p:
  go_view('chat')
  # Every direct app shortcut must be parsed locally, including accented Spanish commands.
  for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí YouTube Music','https://music.youtube.com/'),('abrí Calendario','https://calendar.google.com/')]:
-  cmd(phrase); href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
+  print('VOICE_SHORTCUT', phrase, flush=True)
+  cmd(phrase)
+  page.wait_for_selector('#pendingAction a',timeout=4000)
+  href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
   assert page.locator('#mPending').is_visible(), f'{phrase} no apareció en la pantalla principal.'
-  page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
+  page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(100)
  cmd('busca Believer de Imagine Dragons en YouTube Music')
  music_url=page.locator('#pendingAction a').get_attribute('href')
  assert music_url.startswith('https://music.youtube.com/search?q='), f'No preparó YouTube Music: {music_url}'
