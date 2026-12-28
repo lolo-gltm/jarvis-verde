@@ -17,7 +17,7 @@
   const MAX_TASKS = 100;
 
   const STOP_WORDS = new Set('que como para por con una uno unos unas el la los las de del en y o a mi mis tu tus es soy fue son era tengo tiene quiero necesito sobre desde hasta esto esta ese esa'.split(' '));
-  const ALLOWED_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'www.google.com', 'google.com', 'maps.google.com', 'web.whatsapp.com', 'mail.google.com', 'open.spotify.com', 'calendar.google.com', 'wa.me', 'www.instagram.com', 'instagram.com', 'www.facebook.com', 'facebook.com']);
+  const ALLOWED_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'www.google.com', 'google.com', 'maps.google.com', 'web.whatsapp.com', 'mail.google.com', 'open.spotify.com', 'music.youtube.com', 'calendar.google.com', 'wa.me', 'www.instagram.com', 'instagram.com', 'www.facebook.com', 'facebook.com']);
   const WORD_NUM = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiuno: 21, veintiun: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60 };
 
   function normalize(value) {
