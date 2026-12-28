@@ -48,6 +48,23 @@
     return res;
   }
 
+  /** Direct local voice actions keep the whitelist, Android confirmation and encrypted audit. */
+  async function runDirectAction(tool, args, description) {
+    const step = A.validateStep({ tool, args });
+    if (!step.ok) { say(step.error); return { ok: false, error: step.error }; }
+    if (description) {
+      say(description);
+      if (H.state().voice) H.speak(description);
+    }
+    const result = await execStep(step);
+    const message = result.status === 'FAILED'
+      ? (result.error || 'No pude completar la acción.')
+      : (result.detail || 'Android recibió la orden; no puedo confirmar el resultado final.');
+    say(message);
+    if (H.state().voice) H.speak(message);
+    return result;
+  }
+
   /* ---------- aprobación explícita antes de ejecutar ---------- */
   let approvalDecision = null;
   window.JarvisAgentApproval = (accepted) => { if (!approvalDecision) return false; const decide = approvalDecision; approvalDecision = null; decide(!!accepted); return true; };
@@ -359,5 +376,5 @@
     doRemind(r); return true;
   }
 
-  window.JarvisAgent = { prompt, prepare, onPlan, handleCommand, preCommand, runPlan, _audit: audit };
+  window.JarvisAgent = { prompt, prepare, onPlan, handleCommand, preCommand, runPlan, runDirectAction, _audit: audit };
 })(0);
