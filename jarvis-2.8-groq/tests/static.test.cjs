@@ -48,7 +48,7 @@ assert.match(app, /RESPONDIENDO/); // La interfaz distingue el estado de voz de 
 assert.match(app, /speakText/); // TTS nativo opcional queda preparado en el contrato web.
 assert.match(app, /onJarvisNativeTtsStatus/); // El estado TTS nativo llega mediante callback.
 assert.match(app, /openAssistantSettings/);
-assert.match(app, /Pausé la palabra clave para escuchar tu orden/);
+assert.match(app, /Pausé la escucha continua para escuchar tu orden/);
 console.log(`✓ ${ids.length} IDs únicos y estructura HTML consistente`);
 console.log('✓ scripts e iconos locales presentes');
 assert.match(app, /Prioridad alta/);
