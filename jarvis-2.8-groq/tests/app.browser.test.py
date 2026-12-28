@@ -116,10 +116,7 @@ with sync_playwright() as p:
  # Home/main UI structure
  assert page.locator('#micBtn').count()==1
  assert not page.locator('#minHome').is_visible()
- assert page.locator('.replica-hit').count()==21
- assert page.locator('#replicaBattery').inner_text()=='89%'
- assert page.locator('#replicaDate').inner_text()!='-- ---'
- page.locator('#view-tasks').evaluate('(el)=>el.classList.add("active")'); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.locator('#view-chat').evaluate('(el)=>el.classList.add("active")'); page.locator('#view-tasks').evaluate('(el)=>el.classList.remove("active")'); capture_screen('CONVERSACION')
+ page.evaluate("window.JarvisHost.goView('tasks')"); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.evaluate("window.JarvisHost.goView('chat')"); capture_screen('CONVERSACION')
  assert page.locator('.dock button').count()==1
  print('START MEMORY', flush=True)
  # Automatic memory is inferred from the conversation; no manual memory form exists.

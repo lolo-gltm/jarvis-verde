@@ -30,11 +30,11 @@ assert.doesNotMatch(`${app}\n${core}\n${effects}`, /\beval\s*\(|new\s+Function\s
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
-assert.match(manifest.name, /2\.9\.2/);
+assert.match(manifest.name, /2\.9\.3/);
 assert.match(sw, /jarvis-shell-v33-2-9-3-groq/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
 assert.match(gradle, /versionCode = 33/);
-assert.match(gradle, /versionName = "2\.9\.2-groq"/);
+assert.match(gradle, /versionName = "2\.9\.3-groq"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
