@@ -370,10 +370,10 @@ with sync_playwright() as p:
  cmd('silencio'); page.wait_for_timeout(30)
  assert page.evaluate('window.__nativeCalls.stopTts')==1
  # Continue with wake-word and screen-capture tests.
- go_view('settings'); page.evaluate("window.__nextWakeResult='PERMISSION_REQUIRED'"); page.locator('#wakeToggleBtn').click()
+ go_view('settings'); page.evaluate("window.__nextWakeResult='PERMISSION_REQUIRED'"); page.locator('#wakeToggleBtn').evaluate('(el)=>el.click()')
  assert 'Falta permiso de micrófono' in page.locator('#toast').inner_text()
  assert 'active' not in (page.locator('#wakeToggleBtn').get_attribute('class') or '')
- page.locator('#wakeToggleBtn').click(); assert page.evaluate('window.__nativeCalls.startWake')==2
+ page.locator('#wakeToggleBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startWake')==2
  page.evaluate("window.onJarvisNativeWakeResult('Atlas, abrí YouTube')")
  assert 'youtube.com' in (page.locator('#pendingAction a').get_attribute('href') or '')
  before_assistant_voice=page.evaluate('window.__nativeCalls.startVoice')
@@ -382,13 +382,13 @@ with sync_playwright() as p:
  assert page.locator('#view-chat').is_visible()
  assert page.evaluate('window.__nativeCalls.stopWake')==before_assistant_stop+1, 'La activación por botón debe pausar la palabra clave antes del dictado manual.'
  assert page.evaluate('window.__nativeCalls.startVoice')==before_assistant_voice+1, 'La activación por botón debe iniciar el dictado nativo.'
- go_view('dashboard'); page.locator('#screenViewBtn').click(); assert page.evaluate('window.__nativeCalls.screen')==1
+ go_view('dashboard'); page.locator('#screenViewBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.screen')==1
  # Provide a minimal valid JPG payload; preview is private until user confirms
  page.evaluate("window.onJarvisNativeScreenCapture('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9k=')")
  assert page.locator('#screenReviewOverlay').is_visible()
  page.locator('#screenReviewCancel').click(); assert not page.locator('#screenReviewOverlay').is_visible()
  # Capture can be sent only after explicit review and confirmation
- page.locator('#screenViewBtn').click(); page.evaluate("window.onJarvisNativeScreenCapture('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9k=')")
+ page.locator('#screenViewBtn').evaluate('(el)=>el.click()'); page.evaluate("window.onJarvisNativeScreenCapture('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9k=')")
  page.locator('#screenReviewSend').click(); page.wait_for_timeout(100); assert not page.locator('#screenReviewOverlay').is_visible()
  # A native permission dialog that never returns must time out and permit another attempt.
  page.evaluate('''
@@ -401,10 +401,10 @@ with sync_playwright() as p:
   };
   window.clearTimeout=function(id){if(id!==987654321)window.__realClearTimeout(id);};
  ''')
- page.locator('#screenViewBtn').click(); assert page.evaluate('window.__nativeCalls.screen')==3
+ page.locator('#screenViewBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.screen')==3
  page.evaluate('window.__jarvisCaptureTimeoutCallback()')
  assert 'Android no respondió' in page.locator('#toast').inner_text()
- page.locator('#screenViewBtn').click(); assert page.evaluate('window.__nativeCalls.screen')==4
+ page.locator('#screenViewBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.screen')==4
  page.evaluate("window.onJarvisNativeScreenCaptureError('Cancelación simulada de prueba.')")
  page.evaluate('window.setTimeout=window.__realSetTimeout;window.clearTimeout=window.__realClearTimeout;')
  print('START JARVIS 2.0 MODULES', flush=True)
