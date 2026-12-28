@@ -83,6 +83,13 @@ class NativeBridge(private val activity: MainActivity) {
         .toString()
 
     @JavascriptInterface
+    fun mediaPlaybackStatus(provider: String): String = runCatching {
+        com.jarvisverde.app.media.MediaSessionAccess.status(activity, provider.take(24).lowercase())
+    }.getOrElse {
+        JSONObject().put("ok", false).put("error", it.message ?: "No se pudo consultar la reproducción multimedia.").toString()
+    }
+
+    @JavascriptInterface
     fun openNotificationAccessSettings() {
         activity.runOnUiThread { activity.openNotificationAccessSettings() }
     }
