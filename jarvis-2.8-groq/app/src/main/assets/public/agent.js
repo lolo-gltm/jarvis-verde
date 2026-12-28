@@ -49,6 +49,8 @@
   }
 
   /* ---------- aprobación explícita antes de ejecutar ---------- */
+  let approvalDecision = null;
+  window.JarvisAgentApproval = (accepted) => { if (!approvalDecision) return false; const decide = approvalDecision; approvalDecision = null; decide(!!accepted); return true; };
   function approvalCard(check, title) {
     return new Promise((resolve) => {
       const old = $('agentApproval'); if (old) old.remove();
@@ -61,7 +63,8 @@
       const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primary'; ok.textContent = 'Ejecutar';
       const no = document.createElement('button'); no.type = 'button'; no.className = 'pill'; no.textContent = 'Cancelar';
       const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px'; row.append(ok, no);
-      const done = (v) => { box.remove(); resolve(v); };
+      const done = (v) => { if (approvalDecision === done) approvalDecision = null; box.remove(); resolve(v); };
+      approvalDecision = done;
       ok.onclick = () => done(true); no.onclick = () => done(false);
       box.append(b, p, row); document.body.append(box); ok.focus();
     });
@@ -225,6 +228,18 @@
   };
   function handleCommand(raw) {
     const n = norm(raw); let m;
+    const planMatch = n.match(/^(?:planifica|planificar|organiza|organizar|prepara un plan|modo agente)\s+(.{6,})$/);
+    if (planMatch) { H.sendMessage(String(raw), { agentMode: true, alreadyRecorded: true }); return true; }
+    if (/^(?:aprobar|aproba|aprobar accion|aprobar acción|aceptar accion|aceptar acción|confirmar accion|confirmar acción|aprobar el paso|aceptar el paso)$/.test(n)) {
+      if (window.JarvisAgentApproval && window.JarvisAgentApproval(true)) say('Aprobé este paso. Continúo con la siguiente comprobación.');
+      else say('No hay una acción local pendiente de aprobación.');
+      return true;
+    }
+    if (/^(?:rechazar|rechaza|cancelar accion|cancelar acción|rechazar el paso|cancelar el paso)$/.test(n)) {
+      if (window.JarvisAgentApproval && window.JarvisAgentApproval(false)) say('Rechacé este paso. No lo voy a ejecutar.');
+      else say('No hay una acción local pendiente para rechazar.');
+      return true;
+    }
     if (/^(?:recordame|recuerdame|acordate de|avisame)\b/.test(n)) {
       const r = A.parseReminder(raw);
       if (!r || r.error) { say((r && r.error) || 'No entendí el recordatorio.'); return true; }

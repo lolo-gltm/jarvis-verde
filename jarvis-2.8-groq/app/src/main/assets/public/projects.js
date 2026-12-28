@@ -71,9 +71,10 @@
     function parse(json) { try { return JSON.parse(json); } catch (e) { return { ok: false, error: 'Respuesta inválida.' }; } }
     function setBusy(v, label) { busy = v; const b = $('projectBusy'); if (b) b.textContent = v ? (label || 'PENSANDO…') : 'LISTO'; const a = $('projectAskBtn'); if (a) a.disabled = v; }
     function log(role, text) {
-      const box = $('projectLog'); if (!box) return;
-      const d = document.createElement('div'); d.className = 'project-msg ' + role;
-      d.textContent = text; box.append(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const message = String(text || '');
+      const box = $('projectLog');
+      if (box) { const d = document.createElement('div'); d.className = 'project-msg ' + role; d.textContent = message; box.append(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (role === 'assistant' || role === 'assistant error') { H.addMessage('assistant', message.slice(0, 3500)); const st = H.state(); if (st.voice && typeof H.speak === 'function') H.speak(message.slice(0, 1200)); }
     }
 
     function info() { const n = N(); return n ? parse(n.projectInfo()) : { open: false }; }
@@ -179,6 +180,7 @@
         return;
       }
       proposal = { edits, report: r }; renderEdits();
+      H.addMessage('assistant', r.ok ? 'Preparé ' + edits.length + ' cambio(s) para el proyecto. Decí “aplicar cambios” para abrir la confirmación de Android, o “descartar cambios” para rechazarlos.' : 'Encontré cambios que no coinciden exactamente con el archivo. No escribí nada; estoy revisando el contexto antes de volver a proponerlos.');
     }
 
     function renderEdits() {
@@ -210,7 +212,7 @@
         log('assistant', `Listo: guardé ${proposal.edits.length} cambio(s). Si algo no te gusta, tocá “Deshacer último cambio”.`);
         session.push({ role: 'user', content: 'Apliqué tus cambios en el archivo. Si sigo pidiendo cosas, volvé a leer las líneas antes de editar.' });
         proposal = null; renderEdits(); renderFile();
-      } else H.showToast(r.error || 'No se guardaron los cambios.');
+      } else { H.showToast(r.error || 'No se guardaron los cambios.'); H.addMessage('assistant', r.error || 'Android no confirmó la escritura. No di por guardados los cambios.'); }
     }
 
     function bind() {
@@ -221,7 +223,7 @@
       document.querySelectorAll('[data-project-ask]').forEach((b) => b.addEventListener('click', () => request(b.dataset.projectAsk)));
       $('projectResetBtn')?.addEventListener('click', () => { session = []; proposal = null; renderEdits(); const l = $('projectLog'); if (l) l.textContent = ''; });
       $('projectApplyBtn')?.addEventListener('click', applyProposal);
-      $('projectDiscardBtn')?.addEventListener('click', () => { proposal = null; renderEdits(); session.push({ role: 'user', content: 'Descarté esos cambios.' }); });
+      $('projectDiscardBtn')?.addEventListener('click', () => { proposal = null; renderEdits(); session.push({ role: 'user', content: 'Descarté esos cambios.' }); H.addMessage('assistant', 'Descarté la propuesta. El archivo original no fue modificado.'); });
       $('projectUndoBtn')?.addEventListener('click', async () => { const r = await write('undo'); if (r.ok) { log('assistant', 'Volví el archivo a cómo estaba antes del último cambio.'); session.push({ role: 'user', content: 'Deshice tu último cambio.' }); } else if (!r.cancelled) H.showToast(r.error || 'No pude deshacer.'); renderFile(); });
       $('projectCopyBtn')?.addEventListener('click', () => { const i = info(); const name = String(i.name || 'proyecto.html').split('/').pop().replace(/(\.[^.]+)?$/, (ext) => '-jarvis' + (ext || '.html')); n && n.saveProjectCopy(name); });
       document.querySelectorAll('[data-view="projects"]').forEach((b) => b.addEventListener('click', renderFile));
@@ -234,11 +236,53 @@
       const original = agent.preCommand;
       agent.preCommand = function (raw) {
         const t = H.normalize(String(raw || ''));
-        if (/\b(mis proyectos|abri(r)? (un |mi |el )?proyecto|modo proyecto)\b/.test(t) || (/\bproyecto\b/.test(t) && info().open)) {
+        const current = info();
+        const wantsFolder = /\b(?:abrir|abre|abri|abrime|seleccionar)\s+(?:una\s+)?carpeta(?:\s+de\s+proyecto)?\b/.test(t);
+        const wantsFile = /\b(?:mis proyectos|abrir proyecto|abre proyecto|abri proyecto|modo proyecto|abrir archivo del proyecto|seleccionar archivo del proyecto)\b/.test(t);
+        if (wantsFolder || wantsFile) {
           H.goView('projects'); renderFile();
-          if (info().open && !/\b(abri|abrir|mis proyectos)\b/.test(t)) request(String(raw));
-          else H.addMessage('assistant', info().open ? 'Te llevé a Proyectos.' : 'Te llevé a Proyectos. Tocá “Abrir archivo” o “Abrir carpeta” para elegir uno del teléfono.');
+          if (!current.open) {
+            const picker = $(wantsFolder ? 'projectPickFolder' : 'projectPickFile');
+            if (picker) picker.click();
+            H.addMessage('assistant', wantsFolder
+              ? 'Abrí el selector seguro de Android. Elegí la carpeta del proyecto para que pueda revisar sus archivos.'
+              : 'Abrí el selector seguro de Android. Elegí el archivo del proyecto que querés que revise.');
+          } else {
+            H.addMessage('assistant', 'Ya tengo abierto "' + current.name + '". Podés pedirme que lo explique, revise o mejore.');
+          }
           return true;
+        }
+        if (/\b(?:aplica|aplicar|aplicá|guarda|guardar|escribe|escribir)\s+(?:los\s+)?cambios\b/.test(t)) {
+          if (!proposal || !proposal.report || !proposal.report.ok) {
+            H.addMessage('assistant', 'No hay una propuesta válida pendiente para aplicar. Primero pedime que revise o modifique el proyecto.');
+          } else {
+            H.addMessage('assistant', 'Voy a solicitar la escritura. Android te mostrará su confirmación; el archivo no cambia hasta que la aceptes.');
+            applyProposal();
+          }
+          return true;
+        }
+        if (/\b(?:descarta|descartar|rechaza|rechazar)\s+(?:los\s+)?cambios\b/.test(t)) {
+          if (proposal) { proposal = null; renderEdits(); session.push({ role: 'user', content: 'Descarté esos cambios.' }); H.addMessage('assistant', 'Descarté la propuesta. No escribí nada en el archivo.'); }
+          else H.addMessage('assistant', 'No hay cambios propuestos para descartar.');
+          return true;
+        }
+        if (/\b(?:deshacer|deshace|deshacé)\s+(?:el\s+)?(?:ultimo|último)\s+cambio\b/.test(t)) {
+          if ($('projectUndoBtn') && !$('projectUndoBtn').disabled) $('projectUndoBtn').click();
+          else H.addMessage('assistant', 'No hay una copia de seguridad de cambios para deshacer.');
+          return true;
+        }
+        if (/\b(?:guarda|guardar|crea|crear)\s+(?:una\s+)?copia(?:\s+del\s+proyecto)?\b/.test(t)) {
+          if (current.open && $('projectCopyBtn')) $('projectCopyBtn').click();
+          else H.addMessage('assistant', 'Primero abrí el archivo del proyecto.');
+          return true;
+        }
+        if (/\b(?:nueva conversacion|nueva conversación|reinicia la conversacion del proyecto)\b/.test(t)) {
+          session = []; proposal = null; renderEdits(); const logBox = $('projectLog'); if (logBox) logBox.textContent = '';
+          H.addMessage('assistant', 'Reinicié la conversación del proyecto. El archivo no se modificó.');
+          return true;
+        }
+        if (current.open && (/\bproyecto\b/.test(t) || /\b(?:archivo|codigo|código|interfaz|funcion|función|error|bug|mejora|mejorar|explica|explicar|analiza|analizar|revisa|revisar)\b/.test(t))) {
+          H.goView('projects'); renderFile(); request(String(raw)); return true;
         }
         return original.apply(this, arguments);
       };

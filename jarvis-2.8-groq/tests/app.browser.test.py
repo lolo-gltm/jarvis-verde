@@ -109,6 +109,47 @@ with sync_playwright() as p:
  assert page.locator('#mPending button:visible').count()==2
  page.locator('#mPending .m-cancel').click()
  assert not page.locator('#mPending').is_visible()
+ # La pantalla principal también activa rutinas por voz.
+ page.evaluate("window.JarvisHost.sendMessage('activá la rutina noche')")
+ page.wait_for_timeout(80)
+ assert page.evaluate("window.JarvisHost.state().activeRoutine")=='routine-night'
+ assert page.locator('#minHome').is_visible()
+ page.evaluate("window.JarvisHost.sendMessage('activá la rutina normal')")
+ page.wait_for_timeout(80)
+ assert page.evaluate("window.JarvisHost.state().activeRoutine")=='routine-normal'
+ capture_screen('RUTINA_POR_VOZ')
+ # El pedido de plan se enruta automáticamente al modo agente de Groq.
+ page.evaluate("window.JarvisHost.sendMessage('planifica mi semana')")
+ page.wait_for_function("window.__lastAskPayload && window.__lastAskPayload.agentMode === true")
+ capture_screen('AGENTE_POR_VOZ')
+ # Abrir el proyecto inicia el selector Android sin abandonar la pantalla principal.
+ page.evaluate("window.JarvisHost.sendMessage('abrí proyecto')")
+ page.wait_for_timeout(120)
+ assert page.evaluate("window.__nativeCalls.pickProjectFile") == 1
+ assert page.locator('#minHome').is_visible()
+ capture_screen('SELECTOR_PROYECTO')
+ # La respuesta del módulo de proyectos también aparece en el chat principal.
+ page.evaluate("window.JarvisHost.sendMessage('explicá mi proyecto')")
+ page.wait_for_timeout(180)
+ assert 'Respuesta simulada de Groq.' in page.locator('#mLog').inner_text()
+ capture_screen('PROYECTO_EN_CHAT')
+ # Una propuesta se refleja como una confirmación contextual en la misma pantalla.
+ page.evaluate("""() => {
+   window.__projectApplyCalls = 0;
+   const btn = document.getElementById('projectApplyBtn');
+   btn.disabled = false;
+   btn.addEventListener('click', () => window.__projectApplyCalls++);
+   document.getElementById('projectEditsCount').textContent = '2';
+   document.getElementById('projectEdits').hidden = false;
+ }""")
+ page.wait_for_timeout(100)
+ assert page.locator('#mPending').is_visible()
+ assert 'Cambios propuestos' in page.locator('#mPending').inner_text()
+ page.locator('#mPending .m-confirm').click()
+ assert page.evaluate("window.__projectApplyCalls") == 1
+ capture_screen('APROBACION_PROYECTO')
+ page.evaluate("document.getElementById('projectEdits').hidden = true")
+ page.wait_for_timeout(50)
  # Permite inspeccionar módulos internos en esta prueba automatizada únicamente.
  page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('min-home-on')")
  page.wait_for_timeout(50)

@@ -93,27 +93,55 @@
     }
   }
   function renderPending(){
-    var target=$('mPending'), source=$('pendingAction');
+    var target=$('mPending'), source=$('pendingAction'), project=$('projectEdits');
     if(!target)return;
-    var card=source&&source.querySelector('.action-card');
-    if(!source||source.hidden||!card){target.hidden=true;target.textContent='';return;}
-    var title=card.querySelector('b'), description=card.querySelector('p');
-    var link=card.querySelector('a'), cancel=card.querySelector('button');
+    var pendingCard=source&&source.querySelector('.action-card');
+    var hasExternal=!!(source&&!source.hidden&&pendingCard);
+    var hasProject=!!(project&&!project.hidden);
+    if(!hasExternal&&!hasProject){target.hidden=true;target.textContent='';return;}
     target.textContent='';
+    if(hasExternal){
+      var title=pendingCard.querySelector('b'), description=pendingCard.querySelector('p');
+      var link=pendingCard.querySelector('a'), cancel=pendingCard.querySelector('button');
+      var heading=document.createElement('strong');
+      heading.textContent=title?title.textContent:'Acción pendiente';
+      var detail=document.createElement('p');
+      detail.textContent=description?description.textContent:'Revisá esta acción antes de continuar.';
+      var actions=document.createElement('div');
+      actions.className='m-pending-actions';
+      var open=document.createElement('button');
+      open.type='button';open.className='m-confirm';
+      open.textContent=link&&link.href.indexOf('tel:')===0?'Abrir teléfono':link&&link.href.indexOf('sms:')===0?'Abrir mensajes':'Abrir';
+      open.addEventListener('click',function(){if(link)link.click();target.hidden=true;});
+      var stop=document.createElement('button');
+      stop.type='button';stop.className='m-cancel';stop.textContent='Cancelar';
+      stop.addEventListener('click',function(){if(cancel)cancel.click();target.hidden=true;});
+      actions.append(open,stop);
+      target.append(heading,detail,actions);
+      target.hidden=false;
+      return;
+    }
+    var count=$('projectEditsCount');
     var heading=document.createElement('strong');
-    heading.textContent=title?title.textContent:'Acción pendiente';
+    heading.textContent='Cambios propuestos para el proyecto';
     var detail=document.createElement('p');
-    detail.textContent=description?description.textContent:'Revisá esta acción antes de continuar.';
+    detail.textContent='JARVIS preparó '+(count?count.textContent:'varios')+' cambio(s). Aplicar abre la confirmación de Android; no se escribe nada antes de tu aprobación.';
     var actions=document.createElement('div');
     actions.className='m-pending-actions';
-    var open=document.createElement('button');
-    open.type='button';open.className='m-confirm';
-    open.textContent=link&&link.href.indexOf('tel:')===0?'Abrir teléfono':link&&link.href.indexOf('sms:')===0?'Abrir mensajes':'Abrir';
-    open.addEventListener('click',function(){if(link)link.click();target.hidden=true;});
-    var stop=document.createElement('button');
-    stop.type='button';stop.className='m-cancel';stop.textContent='Cancelar';
-    stop.addEventListener('click',function(){if(cancel)cancel.click();target.hidden=true;});
-    actions.append(open,stop);
+    var apply=document.createElement('button');
+    apply.type='button';apply.className='m-confirm';apply.textContent='Aplicar cambios';
+    apply.addEventListener('click',function(){
+      var button=$('projectApplyBtn');
+      if(button&&!button.disabled){button.click();target.hidden=true;}
+    });
+    var discard=document.createElement('button');
+    discard.type='button';discard.className='m-cancel';discard.textContent='Descartar';
+    discard.addEventListener('click',function(){
+      var button=$('projectDiscardBtn');
+      if(button)button.click();
+      target.hidden=true;
+    });
+    actions.append(apply,discard);
     target.append(heading,detail,actions);
     target.hidden=false;
   }
@@ -187,6 +215,8 @@
     if(hello)new MutationObserver(render).observe(hello,{childList:true,subtree:true,characterData:true});
     var pending=$('pendingAction');
     if(pending)new MutationObserver(renderPending).observe(pending,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    var projectEdits=$('projectEdits');
+    if(projectEdits)new MutationObserver(renderPending).observe(projectEdits,{childList:true,subtree:true,attributes:true,characterData:true,attributeFilter:['hidden','disabled']});
     document.body.classList.add('ui-min');
     var observer=new MutationObserver(sync);
     observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});

@@ -308,3 +308,22 @@ body.ui-min.min-home-on .m-retry{align-self:center;min-height:40px;padding:9px 1
   body.ui-min.min-home-on .m-mic.active{animation:none}
   body.ui-min.min-home-on #minOrb{transition:none}
 }
+
+
+/* Aprobaciones del agente dentro de la misma experiencia principal. */
+body.ui-min.min-home-on #agentApproval{
+  left:16px!important;right:16px!important;bottom:calc(120px + env(safe-area-inset-bottom))!important;
+  z-index:29!important;max-height:48vh!important;overflow:auto!important;
+  border:1px solid rgba(0,245,155,.38)!important;border-radius:18px!important;
+  background:linear-gradient(150deg,rgba(8,37,24,.98),rgba(4,17,11,.98))!important;
+  box-shadow:0 18px 54px rgba(0,0,0,.62),0 0 24px rgba(0,245,155,.12)!important;
+  color:#effff6!important;font-family:Inter,system-ui,sans-serif!important;
+}
+body.ui-min.min-home-on #agentApproval b{color:#b5ffda!important;font-size:12px;letter-spacing:.06em}
+body.ui-min.min-home-on #agentApproval p{color:#e7f8ee!important}
+body.ui-min.min-home-on #agentApproval button.primary{
+  border:1px solid #9cffc7!important;background:linear-gradient(135deg,#b4ffdc,#00d98a)!important;color:#04160e!important
+}
+body.ui-min.min-home-on #agentApproval button.pill{
+  border:1px solid rgba(255,255,255,.2)!important;background:rgba(7,18,12,.75)!important;color:#e8f5ec!important
+}
