@@ -23,6 +23,12 @@ assert 'fun stopVoiceCommand()' in bridge, 'Manual dictation must have an indepe
 assert 'voiceController.stop()' in activity, 'Activity must stop its own dictation recognizer.'
 assert 'onJarvisNativeScreenCapture' in activity and 'onJarvisNativeWakeResult' in activity
 assert 'onJarvisNativeAssistantLaunch' in activity
+tts_adapter = (JAVA / 'MotorTts.kt').read_text('utf-8')
+speech_chunker = (JAVA / 'voice/SpeechTextChunker.kt').read_text('utf-8')
+assert 'SpeechTextChunker.split(text)' in tts_adapter
+assert 'TextToSpeech.QUEUE_ADD' in tts_adapter and 'TextToSpeech.QUEUE_FLUSH' in tts_adapter
+assert 'lastUtteranceId' in tts_adapter and 'clearActiveSession()' in tts_adapter
+assert 'MAX_CHUNK_CHARS = 3_200' in speech_chunker and 'MAX_TOTAL_CHARS = 12_000' in speech_chunker
 assert 'onPageFinished' in activity and 'dispatchAssistantLaunch()' in activity
 assert 'onNewIntent(intent: Intent)' in activity and 'EXTRA_FROM_ASSISTANT' in activity
 

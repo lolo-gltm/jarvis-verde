@@ -64,6 +64,13 @@ Este proyecto es una reconstrucción editable a partir de las cinco APK proporci
 - `tests/`: pruebas del núcleo web, estructura, service worker, contrato JS/Android y recorrido en Chromium simulado.
 
 
+
+## Voz Android 2.9.2 — lectura por partes
+
+Las respuestas se dividen en fragmentos de hasta 3.200 caracteres y se encolan con `QUEUE_FLUSH`/`QUEUE_ADD` para respetar los límites por utterance de los motores Android. Cada fragmento conserva el orden; detener o sustituir una respuesta invalida la sesión anterior. La lectura tiene un máximo de 12.000 caracteres y la interfaz avisa cuando una respuesta más larga se recorta. Preferencia de voz `es-AR`, fallback `es-ES`, tasa limitada de 0,75 a 1,25.
+
+Esto es reproducción TTS por partes, no streaming de tokens desde Groq. El cliente Groq actual sigue usando `stream=false`; no se declara streaming SSE ni latencia de primer token.
+
 ## Endurecimiento Android 2.9.2
 
 Se eliminó del manifiesto el stub exportado `JarvisRecognitionService`, que no implementaba reconocimiento y respondía siempre con error. La integración de asistente conserva `VoiceInteractionService` y `VoiceInteractionSessionService`; el dictado usa `SpeechRecognizer.createSpeechRecognizer(context)` y el proveedor predeterminado de Android. Se mantiene la consulta de `android.speech.RecognitionService` requerida para la visibilidad de servicios en Android 11+.
