@@ -246,6 +246,10 @@ with sync_playwright() as p:
  page.locator('#chatSearch').fill('no-existe-x'); assert page.locator('#chatLog .message').count()==0
  page.locator('#chatSearch').fill('')
  print('START ACTIONS', flush=True)
+ # Volver al modo público: probar las aprobaciones como se verán en la única pantalla.
+ page.evaluate("window.__JARVIS_TEST_MODULES__=false;document.body.classList.add('ui-min','min-home-on')")
+ page.wait_for_timeout(60)
+ assert page.locator('#minHome').is_visible()
  # Actions opens a confirmation card and only allowlisted URL
  go_view('actions'); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
  link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/'); capture_screen('ACCION_CON_CONFIRMACION')
@@ -253,9 +257,13 @@ with sync_playwright() as p:
  # Every direct app shortcut must be parsed locally, including accented Spanish commands.
  for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí Calendario','https://calendar.google.com/')]:
   cmd(phrase); href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
- cmd('llamá +5492611234567'); assert page.locator('#pendingAction a').get_attribute('href').startswith('tel:+5492611234567'); page.locator('#mPending .m-cancel').click()
- cmd('mandá sms a +5492611234567 hola'); assert page.locator('#pendingAction a').get_attribute('href').startswith('sms:+5492611234567?body=')
+  assert page.locator('#mPending').is_visible(), f'{phrase} no apareció en la pantalla principal.'
+  page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
+ cmd('llamá +5492611234567'); assert page.locator('#pendingAction a').get_attribute('href').startswith('tel:+5492611234567'); assert page.locator('#mPending').is_visible(); page.locator('#mPending .m-cancel').click()
+ cmd('mandá sms a +5492611234567 hola'); assert page.locator('#pendingAction a').get_attribute('href').startswith('sms:+5492611234567?body='); assert page.locator('#mPending').is_visible()
  print('START SETTINGS', flush=True)
+ # Vistas internas solo en el modo privado del banco de pruebas.
+ page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('min-home-on','ui-min')")
  # Settings save
  go_view('settings')
  page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
