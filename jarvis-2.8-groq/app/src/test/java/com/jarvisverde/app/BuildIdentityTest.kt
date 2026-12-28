@@ -6,9 +6,9 @@ import org.junit.Test
 
 class BuildIdentityTest {
     @Test
-    fun versionCodeAndNameIdentifyThe293Build() {
-        assertEquals(33, BuildConfig.VERSION_CODE)
-        assertTrue(BuildConfig.VERSION_NAME.startsWith("2.9.3-groq"))
+    fun versionCodeAndNameIdentifyThe294Build() {
+        assertEquals(34, BuildConfig.VERSION_CODE)
+        assertTrue(BuildConfig.VERSION_NAME.startsWith("2.9.4-groq"))
     }
 
     @Test
