@@ -93,8 +93,13 @@ class ActionExecutor(private val activity: MainActivity) {
                 val command = text(args, "command", 12).lowercase()
                 val provider = text(args, "provider", 24).lowercase()
                 require(command in setOf("play", "pause", "toggle", "next", "previous")) { "Comando multimedia inválido." }
-                require(provider.isEmpty() || provider == "youtube_music") { "Proveedor multimedia no permitido." }
-                "Controlar ${if (provider == "youtube_music") "YouTube Music" else "la reproducción multimedia activa"}: $command."
+                require(provider.isEmpty() || provider in setOf("youtube_music", "spotify")) { "Proveedor multimedia no permitido." }
+                val player = when (provider) {
+                    "youtube_music" -> "YouTube Music"
+                    "spotify" -> "Spotify"
+                    else -> "la reproducción multimedia activa"
+                }
+                "Controlar $player: $command."
             }
             "navigate" -> {
                 val query = text(args, "query", 160)
@@ -259,7 +264,7 @@ ${value.take(320)}""".trimIndent()
         val command = text(args, "command", 12).lowercase()
         val provider = text(args, "provider", 24).lowercase()
         if (provider.isNotEmpty()) {
-            require(provider == "youtube_music") { "Proveedor multimedia no permitido." }
+            require(provider in setOf("youtube_music", "spotify")) { "Proveedor multimedia no permitido." }
             val controller = MediaSessionAccess.requireController(context, provider)
             val currentState = controller.playbackState?.state
             when (command) {
@@ -275,7 +280,7 @@ ${value.take(320)}""".trimIndent()
                 else -> throw IllegalArgumentException("Comando multimedia inválido.")
             }
             // MediaSession callbacks are asynchronous; never claim the track changed before Android reports it.
-            return ActionResult("Envié el comando a la sesión de YouTube Music.", false)
+            return ActionResult("Envié el comando a la sesión de ${if (provider == "spotify") "Spotify" else "YouTube Music"}.", false)
         }
         val code = when (command) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
