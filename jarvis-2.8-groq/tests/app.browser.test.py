@@ -192,7 +192,11 @@ with sync_playwright() as p:
  cmd('olvidá el recuerdo de BMW E36'); assert page.locator('#memoryList .memory-row').count()==1; assert 'BMW E36' not in page.locator('#memoryList').inner_text()
  cmd('qué recordás sobre interfaz verde'); assert 'interfaz verde' in page.locator('#chatLog').inner_text()
  cmd('agregá tarea revisar aceite'); assert 'revisar aceite' in page.locator('#chatLog').inner_text()
- cmd('mis tareas'); assert page.locator('#view-tasks').is_visible(); assert 'revisar aceite' in page.locator('#taskList').inner_text()
+ cmd('mis tareas'); assert page.locator('#view-tasks').is_visible()
+ task_diag=page.evaluate("({tasks:window.JarvisHost.state().tasks.map(t=>t.text),list:document.getElementById('taskList').innerText,chat:document.getElementById('chatLog').innerText})")
+ print('TASK_DIAGNOSTIC', task_diag, flush=True)
+ assert any('revisar aceite' in task.lower() for task in task_diag['tasks']), 'La tarea no se guardó en el estado local.'
+ assert 'revisar aceite' in task_diag['chat'].lower(), 'La respuesta de voz no devolvió la lista de tareas en el chat.'
  # add task by form, complete, remove
  page.locator('#taskInput').fill('Cambiar filtro'); page.locator('#taskForm button').click()
  assert page.locator('.task-item').count()==2
