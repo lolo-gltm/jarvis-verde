@@ -2,6 +2,7 @@ from playwright.sync_api import sync_playwright
 import base64
 from pathlib import Path
 import re, json, sys, time
+from urllib.parse import unquote
 ROOT=Path(__file__).resolve().parents[1] / 'app' / 'src' / 'main' / 'assets' / 'public'
 ARTIFACTS=Path(__file__).resolve().parent / 'artifacts'
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -270,7 +271,7 @@ with sync_playwright() as p:
  page.wait_for_selector('#mPending .m-confirm',timeout=4000)
  music_url=page.locator('#pendingAction a').get_attribute('href')
  assert music_url.startswith('https://music.youtube.com/search?q='), f'No preparó YouTube Music: {music_url}'
- assert 'Believer' in music_url and 'Imagine' in music_url
+ assert 'Believer' in unquote(music_url) and 'Imagine' in unquote(music_url)
  page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(35)
  page.evaluate("window.__mediaStatus={ok:true,available:true,title:'Believer',artist:'Imagine Dragons',playing:true,state:'reproduciendo'}")
  cmd('qué canción está sonando en YouTube Music')
