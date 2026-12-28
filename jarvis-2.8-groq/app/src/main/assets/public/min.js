@@ -1,4 +1,4 @@
-/* JARVIS Verde 2.9.3 — una sola interfaz principal, controlada por voz. */
+/* JARVIS Verde 2.9.4 — una sola interfaz principal, controlada por voz. */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
