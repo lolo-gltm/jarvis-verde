@@ -447,8 +447,11 @@
       if(n.includes('spotify'))readSpotifyStatus();else readYoutubeMusicStatus();
       return true;
     }
-    let ytmSearch=n.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en youtube music$/)
-      || n.match(/^(?:busca|buscame|buscar) en youtube music (.+)$/);
+    // Match a folded copy of the original phrase: comparisons are accent-insensitive,
+    // but the captured song query retains the user's original capitalization.
+    const foldedRaw=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    let ytmSearch=foldedRaw.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en youtube music$/i)
+      || foldedRaw.match(/^(?:busca|buscame|buscar) en youtube music (.+)$/i);
     if(ytmSearch){
       const q=(ytmSearch[1]||ytmSearch[2]||'').trim();
       if(q){actionMap.youtubeMusic(q);addMessage('assistant','Preparé la búsqueda de “'+q+'” en YouTube Music. Abrí el resultado y tocá la canción que quieras reproducir.');}
@@ -464,8 +467,8 @@
       if(/\b(anterior|previa|previous)\b/.test(n)){runYoutubeMusicAction('previous','Voy a volver a la canción anterior de YouTube Music. Android te pedirá confirmación.');return true;}
       if(/\b(reanuda|reanudar|continua|continuar|reproduci|reproducir|play)\b/.test(n)){runYoutubeMusicAction('play','Voy a reanudar YouTube Music. Android te pedirá confirmación.');return true;}
     }
-    let spotifySearch=n.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en spotify$/)
-      || n.match(/^(?:busca|buscame|buscar) en spotify (.+)$/);
+    let spotifySearch=foldedRaw.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en spotify$/i)
+      || foldedRaw.match(/^(?:busca|buscame|buscar) en spotify (.+)$/i);
     if(spotifySearch){
       const q=(spotifySearch[1]||spotifySearch[2]||'').trim();
       if(q){actionMap.spotify(q);addMessage('assistant','Preparé la búsqueda de “'+q+'” en Spotify. Abrí el resultado y elegí la canción.');}
