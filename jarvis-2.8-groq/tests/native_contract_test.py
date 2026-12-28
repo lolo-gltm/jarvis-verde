@@ -22,7 +22,7 @@ assert not missing, f'JavaScript bridge methods missing @JavascriptInterface: {m
 assert 'fun stopVoiceCommand()' in bridge, 'Manual dictation must have an independent stop method.'
 assert 'mediaPlaybackStatus' in annotated_methods, 'YouTube Music status must use an annotated native bridge method.'
 media_access = (JAVA / 'media/MediaSessionAccess.kt').read_text('utf-8')
-assert 'getActiveSessions' in media_access and 'YOUTUBE_MUSIC_PACKAGE' in media_access
+assert 'getActiveSessions' in media_access and 'YOUTUBE_MUSIC_PACKAGE' in media_access and 'SPOTIFY_PACKAGE' in media_access
 assert 'MediaSessionAccess.requireController' in (JAVA / 'actions/ActionExecutor.kt').read_text('utf-8')
 assert 'enabled_notification_listeners' in media_access, 'Media session access must be tied to Android notification-listener consent.'
 assert 'voiceController.stop()' in activity, 'Activity must stop its own dictation recognizer.'
