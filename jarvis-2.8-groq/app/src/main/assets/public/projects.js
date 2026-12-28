@@ -281,7 +281,9 @@
           H.addMessage('assistant', 'Reinicié la conversación del proyecto. El archivo no se modificó.');
           return true;
         }
-        if (current.open && (/\bproyecto\b/.test(t) || /\b(?:archivo|codigo|código|interfaz|funcion|función|error|bug|mejora|mejorar|explica|explicar|analiza|analizar|revisa|revisar)\b/.test(t))) {
+        const projectAction = /\b(?:explica|explicar|analiza|analizar|revisa|revisar|mejora|mejorar|arregla|arreglar|corrige|corregir|cambia|cambiar|modifica|modificar|refactoriza|refactorizar|muestra|mostrar|busca|buscar|lista|listar)\b/.test(t);
+        const projectTarget = /\b(?:proyecto|archivo|codigo|interfaz|funcion|error|bug|clase|pantalla)\b/.test(t);
+        if (current.open && projectAction && projectTarget) {
           H.goView('projects'); renderFile(); request(String(raw)); return true;
         }
         return original.apply(this, arguments);
