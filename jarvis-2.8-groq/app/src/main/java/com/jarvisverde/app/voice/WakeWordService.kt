@@ -27,6 +27,7 @@ import kotlin.math.min
 /**
  * Explicit, visible foreground microphone service. It is not a DSP hotword engine:
  * Android SpeechRecognizer may use a network service, consume battery and stop at any time.
+ * This is transcript-based phrase matching, NOT an on-device low-power hotword detector.
  */
 class WakeWordService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -65,7 +66,7 @@ class WakeWordService : Service() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                publishStatus(true, "Escucha activada para “$wakePhrase”. La notificación permite detenerla.")
+                publishStatus(true, "Reconocimiento continuo activo. La frase se compara en la transcripción; no hay detector hotword local.")
                 startRecognition()
             }
         }
@@ -98,7 +99,7 @@ class WakeWordService : Service() {
                 speech.startListening(intent)
             }
         }.onSuccess {
-            updateNotification("Escuchando “$wakePhrase” · tocá Detener para apagar el micrófono")
+            updateNotification("Reconocimiento Android activo · frase: $wakePhrase · tocá Detener para apagar")
         }.onFailure {
             publishStatus(false, "No se pudo iniciar el reconocimiento: ${it.message ?: "error desconocido"}")
             scheduleRestart()
@@ -191,8 +192,8 @@ class WakeWordService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_jarvis)
-            .setContentTitle("JARVIS está escuchando")
-            .setContentText("Palabra clave: $wakePhrase")
+            .setContentTitle("JARVIS · escucha continua")
+            .setContentText("Reconocimiento Android · frase: $wakePhrase")
             .setContentIntent(openIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -212,7 +213,7 @@ class WakeWordService : Service() {
         )
         val updated = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_jarvis)
-            .setContentTitle("JARVIS está escuchando")
+            .setContentTitle("JARVIS · escucha continua")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)

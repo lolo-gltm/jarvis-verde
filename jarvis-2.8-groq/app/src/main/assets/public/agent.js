@@ -38,10 +38,12 @@
   async function execStep(step) {
     let res;
     if (step.native) res = await callNative(step);
-    else if (step.tool === 'add_task') { H.addTask(step.args.text); res = { ok: true, verified: true, detail: 'Tarea creada.' }; }
-    else if (step.tool === 'add_memory') { const ok = H.addMemory(step.args.text); res = { ok: !!ok, verified: !!ok, detail: ok ? 'Guardado en memoria.' : '', error: ok ? '' : 'No se pudo guardar (dato sensible o duplicado).' }; }
-    else if (step.tool === 'speak') { H.speak(step.args.text); res = { ok: true, verified: false, detail: 'Pedí leerlo en voz alta.' }; }
-    else res = { ok: false, error: 'Herramienta sin ejecutor.' };
+    else if (step.tool === 'add_task') { H.addTask(step.args.text); res = { ok: true, status: 'SUCCESS', verified: true, detail: 'Tarea creada.' }; }
+    else if (step.tool === 'add_memory') { const ok = H.addMemory(step.args.text); res = { ok: !!ok, status: ok ? 'SUCCESS' : 'FAILED', verified: !!ok, detail: ok ? 'Guardado en memoria.' : '', error: ok ? '' : 'No se pudo guardar (dato sensible o duplicado).' }; }
+    else if (step.tool === 'speak') { H.speak(step.args.text); res = { ok: true, status: 'UNKNOWN', verified: false, detail: 'Pedí leerlo en voz alta, pero no puedo comprobar que se haya reproducido.' }; }
+    else res = { ok: false, status: 'FAILED', error: 'Herramienta sin ejecutor.' };
+    const status = A.resultStatus(res);
+    res = { ...res, status, ok: status !== 'FAILED', verified: status === 'SUCCESS' };
     audit(step, res);
     return res;
   }
@@ -81,10 +83,9 @@
         exec: execStep,
         cancelled: () => cancelFlag
       });
-      const lines = out.results.map((r) => `${r.ok ? (r.verified === false ? '◐' : '✓') : '✕'} ${A.describeStep(r.step)}${r.detail ? ' — ' + r.detail : ''}${r.error ? ' — ' + r.error : ''}`);
-      const head = out.state === 'COMPLETED' ? 'Plan terminado.' : out.state === 'CANCELLED' ? 'Plan cancelado. No ejecuté nada más.' : 'El plan se detuvo: ' + (out.errors[0] || 'falló un paso') + '.';
-      const unv = out.results.some((r) => r.ok && r.verified === false) ? '\n◐ = Android recibió el pedido pero no puedo confirmar el efecto.' : '';
-      say([head].concat(lines).join('\n') + unv);
+      const lines = out.results.map((r) => `${r.status} · ${A.describeStep(r.step)}${r.detail ? ' — ' + r.detail : ''}${r.error ? ' — ' + r.error : ''}`);
+      const head = out.state === 'COMPLETED' ? 'Plan terminado: todas las acciones se comprobaron.' : out.state === 'UNKNOWN' ? 'Plan ejecutado, pero hay acciones cuyo resultado no pude comprobar.' : out.state === 'CANCELLED' ? 'Plan cancelado. No ejecuté nada más.' : 'El plan se detuvo: ' + (out.errors[0] || 'falló un paso') + '.';
+      say([head].concat(lines).join('\n'));
     } finally { running = false; lastPlan = null; }
   }
 
@@ -106,9 +107,10 @@
   /* ---------- recordatorios ---------- */
   async function doRemind(r) {
     const res = await execStep(A.validateStep({ tool: 'remind', args: r }));
-    if (!res.ok) { say('No pude programar el recordatorio: ' + (res.error || 'error desconocido') + '.'); return; }
+    if (res.status === 'FAILED') { say('No pude programar el recordatorio: ' + (res.error || 'error desconocido') + '.'); return; }
     const when = new Date(r.at).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    say(`Listo, te aviso ${when}: "${r.text}".${res.detail && /aproximado/.test(res.detail) ? '\n' + res.detail : ''}\nSuena aunque JARVIS esté cerrado.`);
+    if (res.status === 'UNKNOWN') say(`Recordatorio guardado para ${when}: "${r.text}". Android solo pudo programarlo de forma aproximada; no puedo garantizar la hora exacta. ${res.detail || ''}`);
+    else say(`Recordatorio guardado y programado para ${when}: "${r.text}".`);
   }
   function listReminders() {
     const n = window.JarvisNative; if (!n || !n.listReminders) return null;
@@ -192,7 +194,9 @@
     const s = A.validateStep({ tool, args });
     if (!s.ok) { say(s.error); return; }
     const r = await execStep(s);
-    say(r.ok ? (okMsg || r.detail) + (r.verified === false && r.detail ? '' : '') : 'No pude: ' + (r.error || 'error') + '.');
+    if (r.status === 'SUCCESS') say(okMsg || r.detail || 'Acción realizada y comprobada.');
+    else if (r.status === 'UNKNOWN') say('La acción se solicitó, pero no puedo comprobar el resultado: ' + (r.detail || 'resultado desconocido.'));
+    else say('La acción falló: ' + (r.error || 'error desconocido') + '.');
   };
   function handleCommand(raw) {
     const n = norm(raw); let m;
@@ -270,7 +274,7 @@
       const on = /^(activado|on|activar)$/.test(m[1]); try { localStorage.setItem(CONV, on ? '1' : '0'); } catch (e) { /* sin storage */ }
       say(on ? 'Modo conversación activado: cuando termine de hablar vuelvo a escucharte. Si te quedás en silencio, se corta solo.' : 'Modo conversación desactivado.'); return true;
     }
-    if (/^(?:para|callate|silencio|basta|cancela)$/.test(n) && document.body.classList.contains('speaking')) { H.stopSpeechOutput(); return true; }
+    if (/^(?:para|jarvis para|jarvis para|callate|calla|silencio|basta|cancela)$/.test(n) && document.body.classList.contains('speaking')) { H.stopSpeechOutput(); return true; }
     if (/^(?:gracias|chau|eso es todo|terminar conversacion)$/.test(n) && convOn()) { try { localStorage.setItem(CONV, '0'); } catch (e) { /* sin storage */ } say('De nada. Corté el modo conversación.'); return true; }
     return sharedCmd(n);
   }

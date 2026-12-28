@@ -56,11 +56,12 @@ class ActionExecutor(private val activity: MainActivity) {
                 "create_event" -> createEvent(args)
                 else -> throw IllegalArgumentException("Herramienta no ejecutable en Android: $tool")
             }
-            out.put("ok", true).put("verified", r.verified).put("detail", r.detail)
+            val status = if (r.verified) "SUCCESS" else "UNKNOWN"
+            out.put("ok", true).put("status", status).put("verified", r.verified).put("detail", r.detail)
             r.extra?.let { out.put("extra", it) }
             out.toString()
         } catch (e: Exception) {
-            out.put("ok", false).put("error", e.message ?: "No se pudo ejecutar la acción.").toString()
+            out.put("ok", false).put("status", "FAILED").put("error", e.message ?: "No se pudo ejecutar la acción.").toString()
         }
     }
 
@@ -337,7 +338,8 @@ ${value.take(320)}""".trimIndent()
         activity.requestNotificationPermissionIfNeeded()
         val extra = JSONObject().put("id", item.id).put("exact", exact).put("at", item.atMillis)
         val note = if (exact) "" else " Es aproximado: falta el permiso de alarmas exactas (decí \"permitir alarmas exactas\")."
-        return ActionResult("Recordatorio guardado y programado.$note", stored, extra)
+        // If Android only accepted an inexact alarm, storage is confirmed but delivery time is not.
+        return ActionResult("Recordatorio guardado y programado.$note", stored && exact, extra)
     }
 
     private fun shareText(args: JSONObject): ActionResult {

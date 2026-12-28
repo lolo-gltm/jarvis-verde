@@ -626,13 +626,13 @@ body:has(#view-chat.active) .topbar{display:none}
   <!-- ===== AJUSTES ===== -->
   <section class="view section-view" id="view-settings">
     <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">CONFIGURACIÓN</span></div>
-    <div class="section-head"><div class="eyebrow">PERSONALIZACIÓN · PRIVACIDAD</div><h1>Ajustes</h1><p>Administrá Groq, el modelo, la voz, la palabra clave y tus datos locales.</p></div>
+    <div class="section-head"><div class="eyebrow">PERSONALIZACIÓN · PRIVACIDAD</div><h1>Ajustes</h1><p>Administrá Groq, el modelo, la voz, la escucha continua y tus datos locales.</p></div>
     <div class="panel settings-panel">
       <div class="sheet-title"><span>PERFIL DEL HUÉSPED</span></div>
       <label class="setup-label" for="settingsName">NOMBRE</label><input class="field" id="settingsName" maxlength="28" autocomplete="name">
       <label class="setup-label" for="settingsStyle">ESTILO</label><select class="field" id="settingsStyle"><option>Profesional</option><option>Cercano</option><option>Directo</option></select>
       <label class="setup-label" for="settingsRate">VELOCIDAD DE VOZ</label><select class="field" id="settingsRate"><option value="0.9">Tranquila</option><option value="1">Natural</option><option value="1.12">Rápida</option></select>
-      <label class="setup-label" for="settingsWakePhrase">PALABRA CLAVE</label><input class="field" id="settingsWakePhrase" maxlength="24" placeholder="Jarvis">
+      <label class="setup-label" for="settingsWakePhrase">FRASE DE ACTIVACIÓN</label><input class="field" id="settingsWakePhrase" maxlength="24" placeholder="Jarvis">
       <label class="setup-check"><input id="settingsWakeOnStart" type="checkbox"><span>Activar escucha al abrir JARVIS</span></label>
       <div class="settings-actions">
         <label class="setup-check"><input id="settingsLargeText" type="checkbox"><span>Texto más grande</span></label>
@@ -644,9 +644,9 @@ body:has(#view-chat.active) .topbar{display:none}
       <div class="sheet-title"><span>VOZ Y ACTIVACIÓN</span><span id="voiceSettingsStatus" class="status-chip">MICRÓFONO</span></div>
       <p class="small-note" id="speechSupport">Estado del reconocimiento de voz.</p>
       <p class="small-note" id="voiceQualityStatus">La salida de voz usa las voces disponibles en Android.</p>
-      <p class="small-note" id="wakeStatus">Palabra clave desactivada.</p>
+      <p class="small-note" id="wakeStatus">Escucha continua desactivada.</p>
       <p class="small-note">También podés elegir JARVIS como asistente digital de Android. Después, mantené presionado el botón de encendido para abrir el chat y empezar a hablar. Android puede pedir permiso de micrófono.</p>
-      <div class="settings-actions"><button class="pill" id="toggleVoice" type="button">Desactivar voz</button><button class="pill" id="testVoice" type="button">Probar voz</button><button class="pill" id="testMic" type="button">Probar micrófono</button><button class="pill" id="toggleWake" type="button">Activar palabra clave</button><button class="primary" id="assistantSettingsBtn" type="button">Configurar asistente digital</button></div>
+      <div class="settings-actions"><button class="pill" id="toggleVoice" type="button">Desactivar voz</button><button class="pill" id="testVoice" type="button">Probar voz</button><button class="pill" id="testMic" type="button">Probar micrófono</button><button class="pill" id="toggleWake" type="button">Activar escucha continua</button><button class="primary" id="assistantSettingsBtn" type="button">Configurar asistente digital</button></div>
     </div>
     <div class="panel settings-panel" id="groqKeyPanel">
       <div class="sheet-title"><span>INTELIGENCIA ARTIFICIAL</span><span class="status-chip" id="groqStatus">Groq</span></div>
@@ -717,7 +717,7 @@ body:has(#view-chat.active) .topbar{display:none}
       <button class="tool-btn" id="dashShareLast" type="button"><strong>Compartir</strong>Envía la última respuesta a otra app del teléfono.</button>
       <button class="tool-btn" id="dashTestAI" type="button"><strong>Probar Groq</strong>Comprueba la clave y la conexión con el modelo.</button>
       <button class="tool-btn" id="dashScreenView" type="button"><strong>Analizar pantalla</strong>Captura, revisá la imagen y decidí si se envía.</button>
-      <button class="tool-btn" id="dashVoiceSettings" type="button"><strong>Estado de voz</strong>Revisá palabra clave, dictado y temporizadores.</button>
+      <button class="tool-btn" id="dashVoiceSettings" type="button"><strong>Estado de voz</strong>Revisá dictado, escucha continua y temporizadores.</button>
       <button class="tool-btn" id="dashRefreshStatus" type="button"><strong>Actualizar estado</strong>Lee batería, red, permisos y versión nuevamente.</button>
     </div>
 
@@ -808,7 +808,7 @@ body:has(#view-chat.active) .topbar{display:none}
       <div class="driving-status"><strong>JARVIS DRIVE</strong><p id="drivingStatusText">Interfaz simplificada para reducir distracciones. Usá los controles solo cuando el vehículo esté detenido.</p></div>
       <button class="driving-control primary-drive" id="drivingMicBtn" type="button">🎙 HABLAR CON JARVIS</button>
       <div class="driving-grid">
-        <button class="driving-control" id="drivingWakeBtn" type="button">ACTIVAR PALABRA CLAVE</button>
+        <button class="driving-control" id="drivingWakeBtn" type="button">ACTIVAR ESCUCHA CONTINUA</button>
         <button class="driving-control" id="drivingMapsBtn" type="button">ABRIR MAPAS</button>
         <button class="driving-control" id="drivingReadBtn" type="button">LEER ÚLTIMA RESPUESTA</button>
         <button class="driving-control" id="drivingExitBtn" type="button">SALIR DEL MODO</button>
@@ -927,14 +927,14 @@ body:has(#view-chat.active) .topbar{display:none}
       <label class="setup-check"><input id="setupVoice" type="checkbox" checked> <span>JARVIS responde en voz alta en español argentino</span></label>
       <label class="setup-check"><input id="setupMemory" type="checkbox"> <span>Permitir que Groq use recuerdos relevantes cuando se los pida</span></label>
       <label class="setup-label" for="wakePhraseInput">PALABRA CLAVE PERSONAL</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
-      <label class="setup-check"><input id="wakeOnStart" type="checkbox"> <span>Activar escucha de palabra clave cuando abra JARVIS</span></label>
+      <label class="setup-check"><input id="wakeOnStart" type="checkbox"> <span>Activar escucha continua cuando abra JARVIS</span></label>
       <p class="small-note">La escucha usa el micrófono y Android puede mostrar una notificación mientras está activa. Podés apagarla desde la pantalla principal.</p>
       <label class="setup-label" for="setupVoiceRate">VELOCIDAD DE LA VOZ</label><select class="setup-select" id="setupVoiceRate"><option value="0.9">Tranquila</option><option value="1" selected>Natural</option><option value="1.12">Rápida</option></select>
     </section>
     <section class="setup-step" data-setup-step="3">
       <div class="setup-kicker">04 / SISTEMA PREPARADO</div><h1>Todo listo para iniciar.</h1><p>Revisá tu configuración. Al pulsar iniciar, el asistente de configuración desaparecerá y se abrirá el panel principal de JARVIS.</p>
       <div class="setup-summary" id="setupSummary"><b>Huésped:</b> —<br><b>IA:</b> Groq<br><b>Estilo:</b> Profesional<br><b>Voz:</b> Activada<br><b>Interfaz:</b> Red neuronal holográfica</div>
-      <div class="setup-note"><span class="tick">✓</span><span>Podrás dar órdenes con el botón del micrófono o usando tu palabra clave, si activás la escucha. Android solicitará el permiso del micrófono cuando lo uses.</span></div>
+      <div class="setup-note"><span class="tick">✓</span><span>La escucha continua compara una frase dentro de la transcripción del servicio de voz de Android; no es un detector hotword local de bajo consumo. Puede usar red y batería. Android solicita permiso y muestra el indicador del micrófono.</span></div>
     </section>
     <div class="setup-steps-actions"><button class="setup-back" id="setupBack" type="button" hidden>Volver</button><button class="setup-next" id="setupNext" type="button">Continuar</button></div>
   </div>

@@ -584,10 +584,10 @@ class MainActivity : ComponentActivity() {
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) return "ERROR:Reconocimiento de voz no disponible."
         runOnUiThread {
             AlertDialog.Builder(this)
-                .setTitle("¿Activar escucha continua?")
+                .setTitle("¿Activar reconocimiento de voz continuo?")
                 .setMessage("""JARVIS mantendrá el micrófono activo en segundo plano hasta que lo detengas. Android mostrará una notificación persistente con el botón para apagarlo. El reconocimiento puede usar el proveedor de voz de Android; no envía el audio directamente a Groq.
 
-Palabra clave: $phrase""")
+Frase de activación (se busca en la transcripción): $phrase""")
                 .setPositiveButton("Activar escucha") { _, _ ->
                     runCatching {
                         requestNotificationsIfNeeded()
