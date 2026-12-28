@@ -215,16 +215,12 @@ with sync_playwright() as p:
  page.locator('#taskSearch').fill('')
  page.locator('button[aria-label="Eliminar tarea 3"]').click(); assert page.locator('.task-item').count()==2
  page.locator('button[aria-label="Completar tarea 1"]').click(); assert '1 pendientes · 1 completadas' in page.locator('#taskCounter').inner_text()
- page.evaluate("""() => {
-   window.__tasksBeforeClear=window.JarvisHost.state().tasks.map(t=>({text:t.text,done:t.done}));
-   window.__confirmCalls=0; window.__clearButtonClicks=0;
-   window.confirm=()=>{window.__confirmCalls++;return true;};
-   document.getElementById('clearDoneBtn').addEventListener('click',()=>window.__clearButtonClicks++,true);
-  }""")
- page.locator('#clearDoneBtn').click()
- cleanup_diag=page.evaluate("({before:window.__tasksBeforeClear,after:window.JarvisHost.state().tasks.map(t=>({text:t.text,done:t.done})),list:document.getElementById('taskList').innerText,count:document.querySelectorAll('.task-item').length,filter:document.querySelector('#taskFilters [data-task-filter=all]')?.className,buttonClicks:window.__clearButtonClicks,confirmCalls:window.__confirmCalls,buttonDisabled:document.getElementById('clearDoneBtn').disabled})")
- print('TASK_CLEANUP_DIAGNOSTIC', cleanup_diag, flush=True)
- assert page.locator('.task-item').count()==1
+ cmd('borra las tareas completadas')
+ cleanup_diag=page.evaluate("({tasks:window.JarvisHost.state().tasks.map(t=>({text:t.text,done:t.done})),list:document.getElementById('taskList').innerText,count:document.querySelectorAll('.task-item').length,chat:document.getElementById('chatLog').innerText})")
+ print('TASK_VOICE_CLEANUP', cleanup_diag, flush=True)
+ assert cleanup_diag['count']==1, 'La orden de voz no limpió las tareas completadas.'
+ assert not any(task['done'] for task in cleanup_diag['tasks']), 'Quedó alguna tarea completada después de limpiarlas.'
+ assert 'Quité 1 tarea' in cleanup_diag['chat'], 'JARVIS no confirmó la limpieza por voz.'
  page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0; page.locator('.toast-action').click(); assert page.locator('.task-item').count()==1; page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0
  print('START TIMERS', flush=True)
  # timers
