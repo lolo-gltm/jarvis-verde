@@ -1,20 +1,23 @@
-# JARVIS Verde — compilación automática de APK
+# LOLO JARVIS VERDE 2.9.2 — Groq
 
-Este repositorio genera un APK de prueba mediante GitHub Actions cuando se sube la fuente ZIP.
+La fuente Android mantenida para esta evolución está en `jarvis-2.8-groq/`. La rama de trabajo es `jarvis-verde-2.9.2`; la rama estable `main` no se modifica.
 
-## Cómo usarlo desde el teléfono
+## Compilación y pruebas
 
-1. En la pestaña **Code**, pulsa **Add file → Upload files**.
-2. Sube el archivo `JARVIS_VERDE_2_0_FUENTE_MEJORADA.zip` sin cambiarle el nombre.
-3. Pulsa **Commit changes**.
-4. Abre **Actions** y entra en **JARVIS Verde APK**.
-5. Cuando la ejecución termine correctamente, abre esa ejecución y descarga el artefacto **JARVIS-VERDE-APK**. Dentro estará el APK.
+El workflow activo está en `.github/workflows/android.yml` y ejecuta la fuente de `jarvis-2.8-groq/`. Valida la suite JavaScript/Python/navegador/contratos, ejecuta pruebas Kotlin para Debug y Release y solo publica APK cuando puede firmarlo con una clave persistente.
 
-Cada vez que reemplaces el ZIP por una versión nueva y hagas commit, se volverá a compilar.
+La compilación no descarga un ZIP externo ni sustituye la fuente del repositorio por una versión anterior.
 
-## Importante
+## Identificadores Android
 
-- El APK solo existe cuando la ejecución termina correctamente y aparece el artefacto.
-- Este flujo genera un APK **debug** para instalar y probar; no es una versión firmada de distribución.
-- La fuente 2.0 es una reconstrucción del proyecto y necesita pruebas en un Motorola real. Una compilación exitosa no demuestra por sí sola que todos los permisos o funciones funcionen en el teléfono.
-- No guardes claves de Gemini ni otros secretos dentro del ZIP o del repositorio.
+- Debug: `com.jarvisverde.app.rebuilddebug` (se mantiene el sufijo existente).
+- Release: `com.jarvisverde.app`.
+- Versión: `versionCode 32`, `versionName 2.9.2-groq`.
+
+Debug y Release usan claves distintas, ambas persistentes entre ejecuciones de GitHub Actions. No guardes archivos JKS ni contraseñas en el repositorio.
+
+## Configurar firmas
+
+Seguí `jarvis-2.8-groq/docs/FIRMA_Y_MIGRACION_2_9_2.md` para generar los keystores localmente y cargar sus valores como GitHub Actions Secrets. No compartas contraseñas ni archivos de claves en chats, issues o commits.
+
+**Importante:** las claves persistentes nuevas estabilizan las versiones futuras. No pueden reproducir la firma de APK antiguas si la clave privada original no está disponible. No desinstales una versión instalada ni intentes actualizarla hasta verificar la huella del certificado y hacer una copia de los datos que JARVIS permita exportar.
