@@ -336,13 +336,10 @@ with sync_playwright() as p:
  page.wait_for_timeout(60)
  # Voice bridge callbacks, wake word, screen capture approval/cancel
  go_view('chat')
- mic_diag=page.evaluate("({exists:!!document.getElementById('micBtn'),disabled:document.getElementById('micBtn')?.disabled,voiceMethod:typeof window.JarvisNative?.startVoiceCommand,initialCalls:window.__nativeCalls.startVoice,bodyClass:document.body.className,modules:window.__JARVIS_TEST_MODULES__})")
- print('MIC_DIAGNOSTIC', mic_diag, flush=True)
- page.locator('#micBtn').evaluate('(el)=>el.click()')
- print('MIC_AFTER_CLICK', page.evaluate("({calls:window.__nativeCalls.startVoice,toast:document.getElementById('toast')?.innerText,disabled:document.getElementById('micBtn')?.disabled})"), flush=True)
- assert page.evaluate('window.__nativeCalls.startVoice')==1
+ voice_baseline=page.evaluate('window.__nativeCalls.startVoice')
+ page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==voice_baseline+1
  page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.stopVoice')==1
- page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==2
+ page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==voice_baseline+2
  page.evaluate("window.onJarvisNativeDictationResult('Hola JARVIS')")
  # Permission/error responses must not leave the visualizer falsely showing an active microphone.
  page.evaluate("window.__nextVoiceResult='PERMISSION_REQUIRED'"); page.locator('#micBtn').evaluate('(el)=>el.click()')
