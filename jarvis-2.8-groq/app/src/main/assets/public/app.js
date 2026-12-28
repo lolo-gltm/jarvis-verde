@@ -401,6 +401,7 @@
       else addMessage('assistant','No pude guardar ese recuerdo en el almacenamiento local seguro. No voy a decir que quedó guardado.');
       return true;
     }
+    const taskCommand=CORE.parseTask(raw);if(taskCommand&&applyTaskCommand(taskCommand))return true;
     if(n.includes('olvida todos los recuerdos')||n.includes('borra toda la memoria')){if(!confirm('¿Eliminar todos los recuerdos guardados en este teléfono?')){addMessage('assistant','No eliminé tus recuerdos.');return true;}state.memories=[];persist();renderMemory();addMessage('assistant','Listo: eliminé todos los recuerdos locales.');return true;}
     if((m=n.match(/^(?:olvida|borra|elimina) (?:el recuerdo de |el recuerdo |que )?(.+)$/))){const q=m[1].trim();const hits=rankMemories(q,10);if(hits.length===1){const removedId=hits[0].id;state.memories=state.memories.filter(x=>x.id!==removedId);state.memories.forEach(x=>x.linkedIds=(x.linkedIds||[]).filter(id=>id!==removedId));persist();renderMemory();addMessage('assistant',`Eliminé el recuerdo: “${hits[0].text}”.`);}else if(hits.length>1){addMessage('assistant','Encontré varios recuerdos parecidos. Abrí Memoria y buscá cuál querés eliminar.');}else addMessage('assistant','No encontré un recuerdo que coincida con eso.');return true;}
     if(n.includes('que recordas')||n.includes('que recuerdas')||n.includes('mostrame mi memoria')||n.includes('que sabes de mi')){const query=raw.replace(/qué|que|recordás|recuerdas|mostrame|mi|memoria|sabes|de|mí/gi,' ').trim();const hits=rankMemories(query,6);if(!hits.length){addMessage('assistant','Todavía no tengo recuerdos guardados que coincidan. Podés decir “recordá que…” para guardar uno.');}else{addMessage('assistant','Esto es lo que recuerdo'+(query?' sobre ese tema':'')+':\n'+hits.map(x=>'• '+x.text).join('\n'));}return true;}
@@ -420,7 +421,6 @@
       addMessage('assistant',count?`Cancelé ${count} temporizador(es).`:'No había temporizadores activos.');return true;
     }
     if(tryTimer(n)) return true;
-    const taskCommand=CORE.parseTask(raw);if(taskCommand&&applyTaskCommand(taskCommand))return true;
     const routineMatch=n.match(/^(?:(?:activa|activar|pone|pon|poneme|inicia|iniciar)\s+)?(?:la\s+)?(?:rutina|modo)\s+(.+)$/);
     if(routineMatch){
       const wanted=routineMatch[1].trim();
