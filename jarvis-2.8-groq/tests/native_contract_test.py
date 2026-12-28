@@ -29,6 +29,7 @@ assert 'SpeechTextChunker.split(text)' in tts_adapter
 assert 'TextToSpeech.QUEUE_ADD' in tts_adapter and 'TextToSpeech.QUEUE_FLUSH' in tts_adapter
 assert 'lastUtteranceId' in tts_adapter and 'clearActiveSession()' in tts_adapter
 assert 'MAX_CHUNK_CHARS = 3_200' in speech_chunker and 'MAX_TOTAL_CHARS = 12_000' in speech_chunker
+assert "slice(0,12001)" in (PUBLIC / 'app.js').read_text('utf-8'), 'The native TTS adapter needs one extra character to detect response truncation.'
 assert 'onPageFinished' in activity and 'dispatchAssistantLaunch()' in activity
 assert 'onNewIntent(intent: Intent)' in activity and 'EXTRA_FROM_ASSISTANT' in activity
 

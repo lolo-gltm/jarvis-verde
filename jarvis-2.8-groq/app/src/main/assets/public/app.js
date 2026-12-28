@@ -739,7 +739,7 @@
   function stopSpeechOutput(){try{if(window.JarvisNative&&typeof window.JarvisNative.stopSpeaking==='function')window.JarvisNative.stopSpeaking();}catch{}try{window.speechSynthesis?.cancel?.();}catch{}setSpeakingUI(false);}
   function speak(text){
     if(!state.voice)return;
-    const clean=String(text).replace(/https?:\/\/\S+/g,'enlace').slice(0,12000);
+    const clean=String(text).replace(/https?:\/\/\S+/g,'enlace').slice(0,12001);
     // Prioriza TTS nativo cuando el proyecto Android implemente el método opcional.
     if(window.JarvisNative&&typeof window.JarvisNative.speakText==='function'){
       try{const result=window.JarvisNative.speakText(clean,Math.max(.75,Math.min(1.25,Number(state.voiceRate)||1)));if(typeof result==='string'&&result.startsWith('ERROR:')){setSpeakingUI(false);showToast(result.slice(6)||'No se pudo iniciar la voz Android.');return;}if(result==='UNAVAILABLE'){setSpeakingUI(false);showToast('El motor TextToSpeech de Android no está disponible.');return;}setSpeakingUI(result!=='INITIALIZING');return;}catch(error){setSpeakingUI(false);showToast(error?.message||'No se pudo iniciar la voz Android.');return;}
