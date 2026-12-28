@@ -12,6 +12,7 @@ const A = require('../app/src/main/assets/public/actioncore.js');
   assert.equal(youtubeMusicPause.ok, true);
   assert.equal(youtubeMusicPause.args.provider, 'youtube_music');
   assert.equal(A.validateStep({ tool: 'media', args: { command: 'pause', provider: 'other_app' } }).ok, false);
+  assert.equal(A.validateStep({ tool: 'media', args: { command: 'next', provider: 'spotify' } }).ok, true);
   assert.equal(A.validateStep({ tool: 'open_app', args: { package: 'com.whatsapp' } }).ok, true);
   assert.equal(A.validateStep({ tool: 'open_app', args: { package: 'x; rm -rf /' } }).ok, false);
   assert.equal(A.validateStep({ tool: 'prepare_call', args: { number: '+54 261 555-1234' } }).risk, 'high');
