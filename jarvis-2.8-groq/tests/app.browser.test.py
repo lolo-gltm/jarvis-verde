@@ -10,7 +10,7 @@ html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', htm
 bridge=r'''<script>
 (function(){
  const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0};
- window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
+ window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=false; let projectOpen=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
  window.JarvisNative={
   loadAppState:()=>JSON.stringify({}),
   saveAppState:(s)=>{calls.saveState++;try{JSON.parse(s);if(window.__failSaveState)return 'ERROR:Fallo simulado de almacenamiento seguro';window.__lastSavedState=s;return 'OK'}catch{return 'ERROR:JSON'}} ,
@@ -33,6 +33,16 @@ bridge=r'''<script>
   recentNotifications:()=>JSON.stringify(notificationItems),
   clearRecentNotifications:()=>{notificationItems=[];return 'OK'},
   securityStatus:()=>JSON.stringify({platform:'android-native',overlayPermission:true,floatingBubbleActive:bubbleActive,notificationAccess:true,microphonePermission:true,postNotificationsPermission:true,groqConfigured:keyOn,encryptedStorage:true,screenCaptureRequiresConsent:true}),
+  projectInfo:()=>JSON.stringify(projectOpen?{open:true,name:'demo.js',lines:2,chars:32,hasBackup:false}:{open:false}),
+  pickProjectFile:()=>{calls.pickProjectFile=(calls.pickProjectFile||0)+1;projectOpen=true;setTimeout(()=>window.onJarvisNativeProjectOpened(JSON.stringify({ok:true,uri:'content://demo.js',name:'demo.js',lines:2,chars:32})),20);return 'REQUESTED'},
+  pickProjectFolder:()=>{calls.pickProjectFolder=(calls.pickProjectFolder||0)+1;return 'REQUESTED'},
+  projectOutline:()=>JSON.stringify(projectOpen?{ok:true,name:'demo.js',lines:2,chars:32,items:[{line:1,text:'const total = 1;'}]}:{ok:false,error:'No hay proyecto'}),
+  projectReadLines:()=>JSON.stringify({ok:true,text:'const total = 1;\\nconsole.log(total);'}),
+  projectSearch:()=>JSON.stringify({ok:true,hits:[]}),
+  projectPreviewEdits:()=>JSON.stringify({ok:false,results:[]}),
+  applyProjectEdits:()=>{calls.applyProjectEdits=(calls.applyProjectEdits||0)+1;return 'REQUESTED'},
+  undoProjectEdit:()=>{calls.undoProjectEdit=(calls.undoProjectEdit||0)+1;return 'REQUESTED'},
+  saveProjectCopy:()=>{calls.saveProjectCopy=(calls.saveProjectCopy||0)+1;return 'REQUESTED'},
   openNotificationAccessSettings:()=> 'OK'
  };
  window.confirm=()=>true;
@@ -41,7 +51,7 @@ bridge=r'''<script>
 prelude=r'''<script>(function(){const mk=()=>{const d={};return {getItem:k=>Object.prototype.hasOwnProperty.call(d,k)?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]},clear:()=>{Object.keys(d).forEach(k=>delete d[k])}};};Object.defineProperty(window,'localStorage',{value:mk()});Object.defineProperty(window,'sessionStorage',{value:mk()});})();</script>'''
 min_css=(ROOT/'min.css').read_text()
 html=html.replace('</head>', prelude+bridge+'<style id="jarvis-min-test-style">\n'+min_css+'\n</style></head>')
-for name in ['core.js','app.js','ui-effects.js','min.js']:
+for name in ['core.js','actioncore.js','app.js','agent.js','projects.js','library.js','ui-effects.js','pro.js','min.js']:
  code=(ROOT/name).read_text()
  html=re.sub(r'<script src=["\']'+re.escape(name)+r'["\'] defer></script>', lambda _m: '<script>\n'+code+'\n</script>', html)
 
@@ -151,7 +161,7 @@ with sync_playwright() as p:
  page.evaluate("document.getElementById('projectEdits').hidden = true")
  page.wait_for_timeout(50)
  # Permite inspeccionar módulos internos en esta prueba automatizada únicamente.
- page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('min-home-on')")
+ page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('min-home-on','ui-min')")
  page.wait_for_timeout(50)
  print('START HOME', flush=True)
  # Home/main UI structure
