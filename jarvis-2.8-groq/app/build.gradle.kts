@@ -3,6 +3,26 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val debugStoreFile = providers.environmentVariable("JARVIS_DEBUG_STORE_FILE").orNull
+val debugStorePassword = providers.environmentVariable("JARVIS_DEBUG_STORE_PASSWORD").orNull
+val debugKeyAlias = providers.environmentVariable("JARVIS_DEBUG_KEY_ALIAS").orNull
+val debugKeyPassword = providers.environmentVariable("JARVIS_DEBUG_KEY_PASSWORD").orNull
+val debugSigningReady = !debugStoreFile.isNullOrBlank() &&
+    !debugStorePassword.isNullOrBlank() &&
+    !debugKeyAlias.isNullOrBlank() &&
+    !debugKeyPassword.isNullOrBlank() &&
+    file(debugStoreFile).isFile
+
+val releaseStoreFile = providers.environmentVariable("JARVIS_RELEASE_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("JARVIS_RELEASE_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("JARVIS_RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("JARVIS_RELEASE_KEY_PASSWORD").orNull
+val releaseSigningReady = !releaseStoreFile.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank() &&
+    file(releaseStoreFile).isFile
+
 android {
     namespace = "com.jarvisverde.app"
     compileSdk = 35
@@ -11,20 +31,49 @@ android {
         applicationId = "com.jarvisverde.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 31
-        versionName = "2.9.1-interfaz-unificada"
+        versionCode = 32
+        versionName = "2.9.2-groq"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (debugSigningReady) {
+            create("persistentDebug") {
+                storeFile = file(debugStoreFile!!)
+                storePassword = debugStorePassword
+                keyAlias = debugKeyAlias
+                keyPassword = debugKeyPassword
+            }
+        }
+        if (releaseSigningReady) {
+            create("persistentRelease") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         debug {
-            // Install side-by-side with an existing JARVIS package during testing.
+            // Keep the existing debug package ID for side-by-side installation.
             applicationIdSuffix = ".rebuilddebug"
             versionNameSuffix = "-debug"
             isDebuggable = true
+            // CI supplies a persistent key from GitHub Secrets. Local builds may use
+            // the machine-local Android debug key, but that key is not portable.
+            signingConfig = if (debugSigningReady) {
+                signingConfigs.getByName("persistentDebug")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         release {
             isMinifyEnabled = false
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("persistentRelease")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
