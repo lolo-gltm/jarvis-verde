@@ -227,7 +227,7 @@
     var hello=$('helloTitle');
     if(hello)new MutationObserver(render).observe(hello,{childList:true,subtree:true,characterData:true});
     var pending=$('pendingAction');
-    if(pending)new MutationObserver(renderPending).observe(pending,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    if(pending)new MutationObserver(renderPending).observe(pending,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','href','class','style','aria-hidden']});
     var projectEdits=$('projectEdits');
     if(projectEdits)new MutationObserver(renderPending).observe(projectEdits,{childList:true,subtree:true,attributes:true,characterData:true,attributeFilter:['hidden','disabled']});
     document.body.classList.add('ui-min');
