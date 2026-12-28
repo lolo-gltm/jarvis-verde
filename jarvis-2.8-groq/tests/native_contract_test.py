@@ -140,6 +140,20 @@ print('PASS: Groq model, TTS callbacks, capture, wake services and power-button 
 print('PASS: debug build is side-by-side and GitHub workflow has manual trigger/no path filters.')
 print('PASS: no API-key-looking literal found in web JS.')
 
+# Encrypted stores must propagate read/decryption errors; silently returning [] could overwrite data.
+reminder_store = (JAVA / 'scheduling/ReminderStore.kt').read_text('utf-8')
+trigger_store = (JAVA / 'triggers/BluetoothTriggerStore.kt').read_text('utf-8')
+notification_vault = (JAVA / 'notifications/NotificationVault.kt').read_text('utf-8')
+assert 'getOrDefault(emptyList())' not in reminder_store
+assert 'getOrDefault(emptyList())' not in trigger_store
+assert 'getOrDefault(JSONArray())' not in notification_vault
+assert 'No se pudieron leer los recordatorios cifrados.' in bridge
+assert 'No se pudieron leer las automatizaciones cifradas.' in bridge
+assert 'No se pudieron leer los avisos cifrados.' in bridge
+assert 'No pude leer los recordatorios guardados de forma segura.' in (PUBLIC / 'agent.js').read_text('utf-8')
+assert 'No pude leer los avisos cifrados.' in (PUBLIC / 'app.js').read_text('utf-8')
+
+
 
 # ---- 2.7: motor de acciones, recordatorios, disparadores, compartir ----
 actions_kt = (JAVA / 'actions/ActionExecutor.kt').read_text('utf-8')

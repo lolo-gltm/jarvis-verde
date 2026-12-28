@@ -33,6 +33,7 @@ class JarvisNotificationListenerService : NotificationListenerService() {
             .put("text", body.take(500))
             .put("postedAt", item.postTime)
         runCatching { NotificationVault(applicationContext).add(record) }
+            .onFailure { android.util.Log.e("JarvisNotifications", "No se pudo guardar el aviso en el almacén cifrado.", it) }
         sendBroadcast(
             Intent(ACTION_EVENT).setPackage(packageName)
                 .putExtra(EXTRA_EVENT, EVENT_UPDATED)

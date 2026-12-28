@@ -36,7 +36,8 @@ class NotificationVault(context: Context) {
     @Synchronized
     fun clear() = store.save("[]")
 
-    private fun readArray(): JSONArray = runCatching {
+    private fun readArray(): JSONArray {
+        // A failed decrypt must never look like an empty inbox; add() relies on this read before saving.
         val raw = store.read("[]")
         val source = JSONArray(raw)
         val result = JSONArray()
@@ -44,8 +45,8 @@ class NotificationVault(context: Context) {
             source.optJSONObject(index)?.let { result.put(it) }
             if (result.length() >= MAX_ITEMS) break
         }
-        result
-    }.getOrDefault(JSONArray())
+        return result
+    }
 
     companion object {
         private const val MAX_ITEMS = 40

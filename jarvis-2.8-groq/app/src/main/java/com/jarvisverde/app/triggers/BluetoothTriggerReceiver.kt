@@ -31,7 +31,10 @@ class BluetoothTriggerReceiver : BroadcastReceiver() {
             @Suppress("DEPRECATION") intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
         }
         val name = runCatching { device?.name }.getOrNull().orEmpty()
-        val trigger = BluetoothTriggerStore(context).match(name) ?: return
+        val trigger = runCatching { BluetoothTriggerStore(context).match(name) }.getOrElse { error ->
+            android.util.Log.e("JarvisBluetooth", "No se pudieron leer las automatizaciones cifradas.", error)
+            return
+        } ?: return
         post(context, name, trigger)
     }
 

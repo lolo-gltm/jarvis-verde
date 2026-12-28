@@ -17,14 +17,15 @@ class ReminderStore(context: Context) {
     data class Reminder(val id: String, val atMillis: Long, val text: String, val done: Boolean = false)
 
     @Synchronized
-    fun all(): List<Reminder> = runCatching {
+    fun all(): List<Reminder> {
+        // Do not treat decryption or malformed JSON as an empty list: a later save could erase data.
         val arr = JSONArray(store.read("[]"))
-        (0 until arr.length()).mapNotNull { i ->
+        return (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val id = o.optString("id")
             if (id.isBlank()) null else Reminder(id, o.optLong("at"), o.optString("text").take(MAX_TEXT), o.optBoolean("done"))
         }
-    }.getOrDefault(emptyList())
+    }
 
     @Synchronized
     fun get(id: String): Reminder? = all().firstOrNull { it.id == id }

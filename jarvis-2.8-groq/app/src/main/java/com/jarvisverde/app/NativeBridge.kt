@@ -88,7 +88,8 @@ class NativeBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
-    fun recentNotifications(): String = activity.recentNotificationsJson()
+    fun recentNotifications(): String = runCatching { activity.recentNotificationsJson() }
+        .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No se pudieron leer los avisos cifrados.").toString() }
 
     @JavascriptInterface
     fun clearRecentNotifications(): String = runCatching {
@@ -198,7 +199,7 @@ class NativeBridge(private val activity: MainActivity) {
             arr.put(JSONObject().put("id", it.id).put("at", it.atMillis).put("text", it.text))
         }
         arr.toString()
-    }.getOrDefault("[]")
+    }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No se pudieron leer los recordatorios cifrados.").toString() }
 
     @JavascriptInterface
     fun cancelReminder(id: String): String = runCatching {
@@ -231,7 +232,7 @@ class NativeBridge(private val activity: MainActivity) {
         val arr = org.json.JSONArray()
         activity.bluetoothTriggers.all().forEach { arr.put(JSONObject().put("id", it.id).put("device", it.device).put("routine", it.routine)) }
         arr.toString()
-    }.getOrDefault("[]")
+    }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "No se pudieron leer las automatizaciones cifradas.").toString() }
 
     @JavascriptInterface
     fun removeBluetoothTrigger(id: String): String = runCatching {

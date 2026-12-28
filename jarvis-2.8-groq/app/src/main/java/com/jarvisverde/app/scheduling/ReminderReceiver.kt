@@ -18,21 +18,26 @@ class ReminderReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_ID).orEmpty()
         if (id.isBlank() || id.length > 64) return
         val store = ReminderStore(context)
-        val item = store.get(id) ?: return
+        val item = runCatching { store.get(id) }.getOrElse { error ->
+            android.util.Log.e("JarvisReminder", "No se pudo leer un recordatorio cifrado al recibir su alarma.", error)
+            return
+        } ?: return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        when (intent.action) {
-            ReminderScheduler.ACTION_FIRE -> if (!item.done) notifyReminder(context, item, missed = false)
-            ReminderScheduler.ACTION_COMPLETE -> {
-                store.markDone(id)
-                nm.cancel(id.hashCode())
+        runCatching {
+            when (intent.action) {
+                ReminderScheduler.ACTION_FIRE -> if (!item.done) notifyReminder(context, item, missed = false)
+                ReminderScheduler.ACTION_COMPLETE -> {
+                    store.markDone(id)
+                    nm.cancel(id.hashCode())
+                }
+                ReminderScheduler.ACTION_SNOOZE -> {
+                    nm.cancel(id.hashCode())
+                    val next = item.copy(atMillis = System.currentTimeMillis() + ReminderScheduler.SNOOZE_MS, done = false)
+                    store.put(next)
+                    ReminderScheduler.schedule(context, next)
+                }
             }
-            ReminderScheduler.ACTION_SNOOZE -> {
-                nm.cancel(id.hashCode())
-                val next = item.copy(atMillis = System.currentTimeMillis() + ReminderScheduler.SNOOZE_MS, done = false)
-                store.put(next)
-                runCatching { ReminderScheduler.schedule(context, next) }
-            }
-        }
+        }.onFailure { android.util.Log.e("JarvisReminder", "No se pudo completar la acción del recordatorio.", it) }
     }
 
     companion object {

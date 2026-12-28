@@ -11,7 +11,13 @@ class ReminderBootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 val pending = goAsync()
                 Thread {
-                    try { ReminderScheduler.rescheduleAll(context.applicationContext) } finally { pending.finish() }
+                    try {
+                        ReminderScheduler.rescheduleAll(context.applicationContext)
+                    } catch (error: Exception) {
+                        android.util.Log.e("JarvisReminder", "No se pudieron recuperar recordatorios cifrados tras un cambio de sistema.", error)
+                    } finally {
+                        pending.finish()
+                    }
                 }.start()
             }
         }

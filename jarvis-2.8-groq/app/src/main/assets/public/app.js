@@ -1200,8 +1200,14 @@
     if(window.JarvisNative&&typeof window.JarvisNative.notificationAccessStatus==='function')status=parseNativeJson(window.JarvisNative.notificationAccessStatus(),status);
     if(window.JarvisNative&&typeof window.JarvisNative.recentNotifications==='function')items=parseNativeJson(window.JarvisNative.recentNotifications(),[]);
     if($('notificationAccessLabel'))$('notificationAccessLabel').textContent=status.enabled?'Acceso activado':'Acceso desactivado';
-    if($('notificationCount'))$('notificationCount').textContent=String(Array.isArray(items)?items.length:0);
-    if(!Array.isArray(items)||!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=status.enabled?'Todavía no llegaron avisos compatibles.':'Activá el acceso especial de Android para empezar a ver avisos recientes.';list.append(empty);return;}
+    if(!Array.isArray(items)){
+      if($('notificationCount'))$('notificationCount').textContent='—';
+      const error=document.createElement('div');error.className='empty';
+      error.textContent='No pude leer los avisos cifrados. No borré ni reemplacé esos datos. '+String(items&&items.error||'Revisá el estado del almacenamiento seguro.');
+      list.append(error);return;
+    }
+    if($('notificationCount'))$('notificationCount').textContent=String(items.length);
+    if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=status.enabled?'Todavía no llegaron avisos compatibles.':'Activá el acceso especial de Android para empezar a ver avisos recientes.';list.append(empty);return;}
     items.forEach(item=>{const row=document.createElement('article');row.className='notification-row';const app=document.createElement('span');app.className='notification-app';app.textContent=String(item.app||'Aplicación');const title=document.createElement('strong');title.textContent=String(item.title||'Notificación');const body=document.createElement('small');body.textContent=String(item.text||'');const date=document.createElement('small');date.textContent=item.postedAt?new Date(Number(item.postedAt)).toLocaleString('es-AR'):'Fecha no disponible';row.append(app,title,body,date);list.append(row);});
   }
   $('notificationAccessBtn')?.addEventListener('click',()=>{if(window.JarvisNative?.openNotificationAccessSettings)window.JarvisNative.openNotificationAccessSettings();else showToast('El acceso a notificaciones requiere la aplicación Android.');});

@@ -112,9 +112,26 @@
     if (res.status === 'UNKNOWN') say(`Recordatorio guardado para ${when}: "${r.text}". Android solo pudo programarlo de forma aproximada; no puedo garantizar la hora exacta. ${res.detail || ''}`);
     else say(`Recordatorio guardado y programado para ${when}: "${r.text}".`);
   }
+  let reminderReadError = '';
   function listReminders() {
-    const n = window.JarvisNative; if (!n || !n.listReminders) return null;
-    try { return JSON.parse(n.listReminders()).sort((a, b) => a.at - b.at); } catch (e) { return []; }
+    const n = window.JarvisNative; if (!n || !n.listReminders) { reminderReadError = ''; return null; }
+    try {
+      const parsed = JSON.parse(n.listReminders());
+      if (!Array.isArray(parsed)) {
+        reminderReadError = String(parsed && parsed.error || 'Respuesta inválida del almacén cifrado.');
+        return null;
+      }
+      reminderReadError = '';
+      return parsed.sort((a, b) => a.at - b.at);
+    } catch (e) {
+      reminderReadError = String((e && e.message) || e || 'Error de lectura.');
+      return null;
+    }
+  }
+  function reminderReadFailure() {
+    return reminderReadError
+      ? 'No pude leer los recordatorios guardados de forma segura. No modifiqué ni borré esos datos. ' + reminderReadError
+      : 'Los recordatorios persistentes funcionan en la app Android.';
   }
 
   /* ---------- notificaciones: resumen bajo demanda ---------- */
@@ -129,7 +146,15 @@
     .slice(0, 160);
   function notifSummary(withAI) {
     const n = window.JarvisNative; if (!n || !n.recentNotifications) { say('El resumen de avisos funciona dentro de la app Android.'); return; }
-    let items = []; try { items = JSON.parse(n.recentNotifications()); } catch (e) { /* vacío */ }
+    let items = [];
+    try {
+      const result = JSON.parse(n.recentNotifications());
+      if (!Array.isArray(result)) throw new Error(result && result.error || 'Respuesta inválida del almacén cifrado.');
+      items = result;
+    } catch (e) {
+      say('No pude leer los avisos guardados de forma segura. No borré esos datos. ' + String((e && e.message) || e));
+      return;
+    }
     const ex = excluded().map(norm);
     items = items.filter((i) => !ex.includes(norm(i.app))).slice(0, 15);
     if (!items.length) { say('No hay avisos recientes para resumir (o todas las apps están excluidas).'); return; }
@@ -207,17 +232,33 @@
     }
     if (/^(?:mis )?recordatorios(?: pendientes)?$|^que recordatorios tengo$/.test(n)) {
       const l = listReminders();
-      if (l === null) say('Los recordatorios persistentes funcionan en la app Android.');
+      if (l === null) say(reminderReadFailure());
       else say(l.length ? 'Tus recordatorios:\n' + l.map((x, i) => `${i + 1}. ${new Date(x.at).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} — ${x.text}`).join('\n') + '\nPara borrar: "cancelá el recordatorio 2".' : 'No tenés recordatorios pendientes.');
       return true;
     }
     if ((m = n.match(/^cancel(?:a|ar) (?:el )?recordatorio (\d{1,3})$/))) {
-      const l = listReminders() || []; const it = l[Number(m[1]) - 1];
-      if (!it) say('No encuentro ese número. Decí "mis recordatorios".'); else { window.JarvisNative.cancelReminder(it.id); say(`Cancelé el recordatorio: ${it.text}.`); }
+      const l = listReminders();
+      if (l === null) say(reminderReadFailure());
+      else {
+        const it = l[Number(m[1]) - 1];
+        if (!it) say('No encuentro ese número. Decí "mis recordatorios".');
+        else {
+          const result = window.JarvisNative.cancelReminder(it.id);
+          if (result === 'OK') say(`Cancelé el recordatorio: ${it.text}.`);
+          else say('No pude cancelar el recordatorio: ' + String(result || 'resultado no confirmado') + '.');
+        }
+      }
       return true;
     }
     if (/^cancel(?:a|ar) (?:todos )?(?:los )?recordatorios$/.test(n)) {
-      const l = listReminders() || []; l.forEach((x) => window.JarvisNative.cancelReminder(x.id)); say(`Cancelé ${l.length} recordatorio(s).`); return true;
+      const l = listReminders();
+      if (l === null) say(reminderReadFailure());
+      else {
+        let cancelled = 0;
+        l.forEach((x) => { if (window.JarvisNative.cancelReminder(x.id) === 'OK') cancelled += 1; });
+        say(`Cancelé ${cancelled} de ${l.length} recordatorio(s).`);
+      }
+      return true;
     }
     if (/^permitir alarmas exactas$/.test(n)) { if (window.JarvisNative && window.JarvisNative.openExactAlarmSettings) { window.JarvisNative.openExactAlarmSettings(); say('Te abrí el permiso de alarmas exactas. Activalo para que los avisos suenen a la hora justa.'); } else say('Eso se configura en la app Android.'); return true; }
     if (/^(?:ejecuta|corre) el plan$/.test(n)) { say(lastPlan ? 'El plan se ejecuta con tu aprobación en la tarjeta de arriba.' : 'No hay un plan pendiente.'); return true; }
@@ -261,13 +302,27 @@
       return true;
     }
     if (/^(?:mis )?automatizaciones$/.test(n)) {
-      let l = []; try { l = JSON.parse(window.JarvisNative.listBluetoothTriggers()); } catch (e) { /* vacío */ }
+      let l;
+      try {
+        l = JSON.parse(window.JarvisNative.listBluetoothTriggers());
+        if (!Array.isArray(l)) throw new Error(l && l.error || 'Respuesta inválida del almacén cifrado.');
+      } catch (e) { say('No pude leer las automatizaciones cifradas. No borré ni reemplacé datos. ' + String((e && e.message) || e)); return true; }
       say(l.length ? 'Automatizaciones Bluetooth:\n' + l.map((t, i) => `${i + 1}. Al conectar "${t.device}" → rutina "${t.routine}"`).join('\n') + '\nPara quitar: "quitá la automatización 1".' : 'No tenés automatizaciones Bluetooth. Ejemplo: "cuando conecte los auriculares activá la rutina música".');
       return true;
     }
     if ((m = n.match(/^quita(?:r)? la automatizacion (\d{1,2})$/))) {
-      let l = []; try { l = JSON.parse(window.JarvisNative.listBluetoothTriggers()); } catch (e) { /* vacío */ }
-      const t = l[Number(m[1]) - 1]; if (!t) say('No encuentro esa automatización.'); else { window.JarvisNative.removeBluetoothTrigger(t.id); say(`Quité la automatización de "${t.device}".`); }
+      let l;
+      try {
+        l = JSON.parse(window.JarvisNative.listBluetoothTriggers());
+        if (!Array.isArray(l)) throw new Error(l && l.error || 'Respuesta inválida del almacén cifrado.');
+      } catch (e) { say('No pude leer las automatizaciones cifradas. No borré ni reemplacé datos. ' + String((e && e.message) || e)); return true; }
+      const t = l[Number(m[1]) - 1];
+      if (!t) say('No encuentro esa automatización.');
+      else {
+        const result = window.JarvisNative.removeBluetoothTrigger(t.id);
+        if (result === 'OK') say(`Quité la automatización de "${t.device}".`);
+        else say('No pude quitar la automatización: ' + String(result || 'resultado no confirmado') + '.');
+      }
       return true;
     }
     if ((m = n.match(/^modo conversacion (activado|desactivado|on|off|activar|desactivar)$/))) {

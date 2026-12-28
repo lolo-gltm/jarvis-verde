@@ -18,15 +18,16 @@ class BluetoothTriggerStore(context: Context) {
     data class Trigger(val id: String, val device: String, val routine: String)
 
     @Synchronized
-    fun all(): List<Trigger> = runCatching {
+    fun all(): List<Trigger> {
+        // Preserve encrypted automation data when the keystore or ciphertext cannot be read.
         val arr = JSONArray(store.read("[]"))
-        (0 until arr.length()).mapNotNull { i ->
+        return (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val d = o.optString("device").take(MAX_NAME)
             val r = o.optString("routine").take(MAX_NAME)
             if (d.isBlank() || r.isBlank()) null else Trigger(o.optString("id"), d, r)
         }
-    }.getOrDefault(emptyList())
+    }
 
     @Synchronized
     fun add(device: String, routine: String): Trigger {
