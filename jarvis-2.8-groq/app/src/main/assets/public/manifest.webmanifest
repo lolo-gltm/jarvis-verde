@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "LOLO JARVIS VERDE 2.9.2 - Groq",
-  "short_name": "JARVIS 2.9.2",
-  "description": "JARVIS con interfaz verde unificada, voz, memoria y Groq.",
+  "name": "LOLO JARVIS VERDE 2.9.3 - Groq",
+  "short_name": "JARVIS 2.9.3",
+  "description": "JARVIS con interfaz única controlada por voz, voz, memoria y Groq.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",

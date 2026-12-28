@@ -1,10 +1,10 @@
-# LOLO JARVIS VERDE 2.9.2 — Groq, firma persistente y continuidad
+# LOLO JARVIS VERDE 2.9.3 — Groq, firma persistente y continuidad
 
-**Versión Android:** `versionCode = 32`, `versionName = 2.9.2-groq`.
+**Versión Android:** `versionCode = 33`, `versionName = 2.9.3-groq`.
 
-Esta evolución conserva las pantallas, módulos y documentación funcional de la fuente existente. La versión 2.9.2 prepara firmas persistentes Debug/Release desde GitHub Secrets, añade una prueba JVM de identidad de compilación y corrige el workflow de raíz para que compile esta carpeta del repositorio en lugar de descargar una fuente antigua externa.
+Esta evolución conserva los motores y módulos internos existentes, pero concentra la experiencia cotidiana en una sola pantalla principal controlada por voz. La versión 2.9.3 conserva las firmas persistentes Debug/Release desde GitHub Secrets y elimina los menús, pestañas y accesos directos de la interfaz visible.
 
-- Rama de trabajo: `jarvis-verde-2.9.2`; la rama `main` no se modifica.
+- Rama de trabajo: `jarvis-verde-2.9.3`; la rama `main` no se modifica.
 - Debug: `com.jarvisverde.app.rebuilddebug`.
 - Release: `com.jarvisverde.app`.
 - Pruebas: `tests/run-suite-once.sh`, `:app:testDebugUnitTest` y `:app:testReleaseUnitTest`.
@@ -12,7 +12,7 @@ Esta evolución conserva las pantallas, módulos y documentación funcional de l
 
 **Actualización segura:** las nuevas claves hacen persistentes las builds futuras, pero no pueden recuperar la clave privada de APK anteriores. No desinstales ni actualices sobre una instalación existente hasta comparar certificados y revisar exportación/restauración de datos. La app actual declara `allowBackup=false`; los datos Android Keystore pueden no ser transferibles.
 
-**Respaldo manual 2.9.2:** el JSON versión 2 exporta el estado completo de la app web/local (chat, memoria, tareas, temporizadores, rutinas, preferencias y auditoría) y nunca incluye la clave Groq. No incluye recordatorios Android, automatizaciones Bluetooth, previsualizaciones del lector de notificaciones, permisos especiales ni claves de Android Keystore; esos almacenes siguen separados. La importación solo se considera correcta cuando el guardado cifrado confirma `OK`; si falla, revierte el estado en pantalla y conserva los datos anteriores.
+**Respaldo manual 2.9.3:** el JSON versión 2 exporta el estado completo de la app web/local (chat, memoria, tareas, temporizadores, rutinas, preferencias y auditoría) y nunca incluye la clave Groq. No incluye recordatorios Android, automatizaciones Bluetooth, previsualizaciones del lector de notificaciones, permisos especiales ni claves de Android Keystore; esos almacenes siguen separados. La importación solo se considera correcta cuando el guardado cifrado confirma `OK`; si falla, revierte el estado en pantalla y conserva los datos anteriores.
 
 ---
 
@@ -65,13 +65,13 @@ Este proyecto es una reconstrucción editable a partir de las cinco APK proporci
 
 
 
-## Voz Android 2.9.2 — lectura por partes
+## Voz Android 2.9.3 — lectura por partes
 
 Las respuestas se dividen en fragmentos de hasta 3.200 caracteres y se encolan con `QUEUE_FLUSH`/`QUEUE_ADD` para respetar los límites por utterance de los motores Android. Cada fragmento conserva el orden; detener o sustituir una respuesta invalida la sesión anterior. La lectura tiene un máximo de 12.000 caracteres y la interfaz avisa cuando una respuesta más larga se recorta. Preferencia de voz `es-AR`, fallback `es-ES`, tasa limitada de 0,75 a 1,25.
 
 Esto es reproducción TTS por partes, no streaming de tokens desde Groq. El cliente Groq actual sigue usando `stream=false`; no se declara streaming SSE ni latencia de primer token.
 
-## Endurecimiento Android 2.9.2
+## Endurecimiento Android 2.9.3
 
 Se eliminó del manifiesto el stub exportado `JarvisRecognitionService`, que no implementaba reconocimiento y respondía siempre con error. La integración de asistente conserva `VoiceInteractionService` y `VoiceInteractionSessionService`; el dictado usa `SpeechRecognizer.createSpeechRecognizer(context)` y el proveedor predeterminado de Android. Se mantiene la consulta de `android.speech.RecognitionService` requerida para la visibilidad de servicios en Android 11+.
 

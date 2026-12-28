@@ -1,6 +1,6 @@
-# LOLO JARVIS VERDE 2.9.2 — Groq
+# LOLO JARVIS VERDE 2.9.3 — Groq
 
-La fuente Android mantenida para esta evolución está en `jarvis-2.8-groq/`. La rama de trabajo es `jarvis-verde-2.9.2`; la rama estable `main` no se modifica.
+La fuente Android mantenida para esta evolución está en `jarvis-2.8-groq/`. La rama de trabajo es `jarvis-verde-2.9.3`; la rama estable `main` no se modifica.
 
 ## Compilación y pruebas
 
@@ -12,7 +12,7 @@ La compilación no descarga un ZIP externo ni sustituye la fuente del repositori
 
 - Debug: `com.jarvisverde.app.rebuilddebug` (se mantiene el sufijo existente).
 - Release: `com.jarvisverde.app`.
-- Versión: `versionCode 32`, `versionName 2.9.2-groq`.
+- Versión: `versionCode 33`, `versionName 2.9.3-groq`.
 
 Debug y Release usan claves distintas, ambas persistentes entre ejecuciones de GitHub Actions. No guardes archivos JKS ni contraseñas en el repositorio.
 

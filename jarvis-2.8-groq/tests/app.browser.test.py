@@ -39,8 +39,9 @@ bridge=r'''<script>
 })();
 </script>'''
 prelude=r'''<script>(function(){const mk=()=>{const d={};return {getItem:k=>Object.prototype.hasOwnProperty.call(d,k)?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]},clear:()=>{Object.keys(d).forEach(k=>delete d[k])}};};Object.defineProperty(window,'localStorage',{value:mk()});Object.defineProperty(window,'sessionStorage',{value:mk()});})();</script>'''
-html=html.replace('</head>', prelude+bridge+'</head>')
-for name in ['core.js','app.js','ui-effects.js']:
+min_css=(ROOT/'min.css').read_text()
+html=html.replace('</head>', prelude+bridge+'<style id="jarvis-min-test-style">\n'+min_css+'\n</style></head>')
+for name in ['core.js','app.js','ui-effects.js','min.js']:
  code=(ROOT/name).read_text()
  html=re.sub(r'<script src=["\']'+re.escape(name)+r'["\'] defer></script>', lambda _m: '<script>\n'+code+'\n</script>', html)
 
@@ -53,7 +54,7 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_2_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_3_{name}.png'
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
   captured_screens.append(filename)
@@ -75,23 +76,54 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_2_BROWSER_PREVIEW.png'),full_page=True)
- capture_screen('INICIO')
- # Direct launcher app shortcuts open the intended confirmed destinations.
- for selector, expected in [('.hit-whatsapp','https://web.whatsapp.com/'),('.hit-gmail','https://mail.google.com/'),('.hit-maps','https://www.google.com/maps/'),('.hit-instagram','https://www.instagram.com/'),('.hit-facebook','https://www.facebook.com/'),('.hit-chrome','https://www.google.com/'),('.hit-youtube','https://www.youtube.com/'),('#replicaSearch','https://www.google.com/')]:
-  page.locator(selector).click(); assert page.locator('#pendingAction a').get_attribute('href').startswith(expected); page.locator('#pendingAction button').click()
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_3_BROWSER_PREVIEW.png'),full_page=True)
+ capture_screen('INICIO_PRINCIPAL')
+ # La única interfaz visible debe ser la principal, sin menú, pestañas, accesos o escritura.
+ assert page.locator('#minHome').is_visible()
+ assert page.locator('#minHome button:visible').count()==1
+ assert page.locator('#mMic').is_visible()
+ assert page.locator('#minHome input').count()==0
+ assert page.locator('#minHome form').count()==0
+ assert page.locator('#mPlus,#mMenu,#mTabs,#mTabsG,#mWrite,#mHist,#mSet').count()==0
+ assert not page.locator('.shell').is_visible()
+ capture_screen('PANTALLA_UNICA')
+ # La entrada por voz funciona desde el botón principal y refleja la transcripción.
+ page.locator('#mMic').click()
+ assert page.evaluate('window.__nativeCalls.startVoice')==1
+ capture_screen('MICROFONO_LISTO')
+ page.evaluate("window.onJarvisNativeDictationResult('qué hora es')")
+ page.wait_for_timeout(100)
+ assert 'Son las' in page.locator('#mLog').inner_text()
+ capture_screen('RESPUESTA_POR_VOZ')
+ # Navegar por una vista interna no saca al usuario de la interfaz principal.
+ page.evaluate("window.JarvisHost.goView('tasks')")
+ page.wait_for_timeout(50)
+ assert page.locator('#minHome').is_visible()
+ assert page.locator('#minHome button:visible').count()==1
+ page.evaluate("window.JarvisHost.goView('chat')")
+ # Las acciones externas se confirman desde la misma pantalla principal.
+ page.evaluate("window.JarvisHost.sendMessage('abrí WhatsApp')")
+ page.wait_for_timeout(70)
+ assert page.locator('#mPending').is_visible()
+ assert 'Abrir WhatsApp' in page.locator('#mPending').inner_text()
+ assert page.locator('#mPending button:visible').count()==2
+ page.locator('#mPending .m-cancel').click()
+ assert not page.locator('#mPending').is_visible()
+ # Permite inspeccionar módulos internos en esta prueba automatizada únicamente.
+ page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('min-home-on')")
+ page.wait_for_timeout(50)
  print('START HOME', flush=True)
  # Home/main UI structure
- assert not page.locator('#micBtn').is_visible()
- assert page.locator('#replicaSheetTrigger').is_visible()
+ assert page.locator('#micBtn').count()==1
+ assert not page.locator('#minHome').is_visible()
  assert page.locator('.replica-hit').count()==21
  assert page.locator('#replicaBattery').inner_text()=='89%'
  assert page.locator('#replicaDate').inner_text()!='-- ---'
- page.locator('.replica-hit[data-view="tasks"]').click(); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.locator('#view-tasks .back-btn').click(); capture_screen('CONVERSACION')
+ page.locator('#view-tasks').evaluate('(el)=>el.classList.add("active")'); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.locator('#view-chat').evaluate('(el)=>el.classList.add("active")'); page.locator('#view-tasks').evaluate('(el)=>el.classList.remove("active")'); capture_screen('CONVERSACION')
  assert page.locator('.dock button').count()==1
  print('START MEMORY', flush=True)
  # Automatic memory is inferred from the conversation; no manual memory form exists.
- page.locator('#replicaSheetTrigger').click(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'; capture_screen('MENU_PRINCIPAL')
+ open_menu(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'; capture_screen('MENU_INTERNO_PRUEBAS')
  page.locator('#messageInput').fill('Prefiero interfaz verde y botones iguales en todas las pantallas')
  page.locator('#textCommandForm button[type=submit]').click()
  assert page.locator('#memoryForm').count()==0
