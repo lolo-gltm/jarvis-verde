@@ -70,7 +70,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-VERDE-2.9.2-BROWSER-PREVIEW
-          path: jarvis-2.8-groq/tests/artifacts/*.png
+          path: |
+            jarvis-2.8-groq/tests/artifacts/*.png
+            jarvis-2.8-groq/tests/artifacts/CAPTURAS_Y_VISTAS.txt
           if-no-files-found: warn
           retention-days: 30
 

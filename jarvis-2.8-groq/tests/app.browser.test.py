@@ -51,6 +51,12 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.on('console',lambda m: console.append(m.text) if m.type=='error' else None)
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
+ captured_screens=[]
+ def capture_screen(name):
+  filename=f'JARVIS_VERDE_2_9_2_{name}.png'
+  page.wait_for_timeout(80)
+  page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
+  captured_screens.append(filename)
  def open_menu():
   trigger=page.locator('#replicaSheetTrigger')
   if trigger.is_visible(): trigger.click()
@@ -70,6 +76,7 @@ with sync_playwright() as p:
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
  page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_2_BROWSER_PREVIEW.png'),full_page=True)
+ capture_screen('INICIO')
  # Direct launcher app shortcuts open the intended confirmed destinations.
  for selector, expected in [('.hit-whatsapp','https://web.whatsapp.com/'),('.hit-gmail','https://mail.google.com/'),('.hit-maps','https://www.google.com/maps/'),('.hit-instagram','https://www.instagram.com/'),('.hit-facebook','https://www.facebook.com/'),('.hit-chrome','https://www.google.com/'),('.hit-youtube','https://www.youtube.com/'),('#replicaSearch','https://www.google.com/')]:
   page.locator(selector).click(); assert page.locator('#pendingAction a').get_attribute('href').startswith(expected); page.locator('#pendingAction button').click()
@@ -80,15 +87,15 @@ with sync_playwright() as p:
  assert page.locator('.replica-hit').count()==21
  assert page.locator('#replicaBattery').inner_text()=='89%'
  assert page.locator('#replicaDate').inner_text()!='-- ---'
- page.locator('.replica-hit[data-view="tasks"]').click(); assert page.locator('#view-tasks').is_visible(); page.locator('#view-tasks .back-btn').click()
+ page.locator('.replica-hit[data-view="tasks"]').click(); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.locator('#view-tasks .back-btn').click(); capture_screen('CONVERSACION')
  assert page.locator('.dock button').count()==1
  print('START MEMORY', flush=True)
  # Open command drawer and save/edit memories
- page.locator('#replicaSheetTrigger').click(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'
+ page.locator('#replicaSheetTrigger').click(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'; capture_screen('MENU_PRINCIPAL')
  page.locator('#messageInput').fill('Recordá que me gusta el color verde')
  page.locator('#textCommandForm button[type=submit]').click()
  assert 'Guardé' in page.locator('#chatLog').inner_text() or 'recuerdo' in page.locator('#chatLog').inner_text().lower()
- page.locator('#sheet [data-view="memory"]').click(); assert page.locator('#view-memory').is_visible()
+ page.locator('#sheet [data-view="memory"]').click(); assert page.locator('#view-memory').is_visible(); capture_screen('MEMORIA')
  assert page.locator('.memory-row').count()==1
  page.locator('[aria-label="Editar recuerdo"]').click(); page.locator('input[aria-label="Editar texto del recuerdo"]').fill('Prefiero interfaz verde esmeralda')
  page.locator('[aria-label="Editar recuerdo"]').click(); assert 'verde esmeralda' in page.locator('#memoryList').inner_text()
@@ -157,8 +164,8 @@ with sync_playwright() as p:
  page.locator('#chatSearch').fill('')
  print('START ACTIONS', flush=True)
  # Actions opens a confirmation card and only allowlisted URL
- page.locator('#sheet [data-view="actions"]:visible').click(); page.locator('#view-actions [data-action="youtube"]').click()
- link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/')
+ page.locator('#sheet [data-view="actions"]:visible').click(); capture_screen('ACCIONES_HERRAMIENTAS'); page.locator('#view-actions [data-action="youtube"]').click()
+ link=page.locator('#actionResult a'); assert link.count()==1; assert link.get_attribute('href').startswith('https://www.youtube.com/'); capture_screen('ACCION_CON_CONFIRMACION')
  page.locator('#view-actions .back-btn').click()
  # Every direct app shortcut must be parsed locally, including accented Spanish commands.
  for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí Calendario','https://calendar.google.com/')]:
@@ -168,7 +175,7 @@ with sync_playwright() as p:
  print('START SETTINGS', flush=True)
  # Settings save
  if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
- page.locator('#sheet [data-view="settings"]:visible').click(); page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text()
+ page.locator('#sheet [data-view="settings"]:visible').click(); page.locator('#settingsName').fill('Lolo J'); page.locator('#settingsWakePhrase').fill('Atlas'); page.locator('#settingsLargeText').check(); assert 'large-text' in page.locator('html').get_attribute('class'); page.locator('#settingsReduceMotion').check(); assert 'reduce-motion' in page.locator('body').get_attribute('class'); page.locator('#saveProfileBtn').click(); assert 'Lolo J' in page.locator('#helloTitle').inner_text(); capture_screen('CONFIGURACION')
  page.locator('#assistantSettingsBtn').click(); assert page.evaluate('window.__nativeCalls.assistantSettings')==1
  page.locator('#groqModel').fill('openai/gpt-oss-120b'); page.locator('#saveGroqModel').click(); assert 'openai/gpt-oss-120b' in page.locator('#groqModel').input_value()
  print('START GROQ', flush=True)
@@ -181,7 +188,7 @@ with sync_playwright() as p:
  page.locator('#saveGroqModel').click(); assert page.evaluate('JSON.parse(window.__lastSavedState).groqModel')=='qwen/qwen3.8-27b'
  page.locator('#groqModel').fill('openai/gpt-oss-120b'); page.locator('#saveGroqModel').click()
  # Native dashboard and Groq chat call
- open_menu(); page.locator('#sheet [data-view="dashboard"]:visible').click(); assert page.locator('#dashBatteryValue').inner_text()=='89%'; assert 'ACTIVO' in page.locator('#dashGroqValue').inner_text()
+ open_menu(); page.locator('#sheet [data-view="dashboard"]:visible').click(); assert page.locator('#dashBatteryValue').inner_text()=='89%'; assert 'ACTIVO' in page.locator('#dashGroqValue').inner_text(); capture_screen('PANEL')
  page.locator('#dashCopyLast').click(); assert page.evaluate('window.__nativeCalls.copy')==1
  page.locator('#dashShareLast').click(); assert page.evaluate('window.__nativeCalls.share')==1
  if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
@@ -270,6 +277,9 @@ with sync_playwright() as p:
  def open_view(name):
   if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
   page.locator(f'#sheet [data-view="{name}"]:visible').click()
+  capture_screen(name.upper())
+ # Proyectos is the existing code workspace. No separate vehicle encyclopedia view exists in this app.
+ open_view('projects')
  # Rutinas are saved locally; driving profile activates the simplified screen.
  open_view('routines')
  assert page.locator('#routineList .routine-row').count()==6
@@ -277,23 +287,23 @@ with sync_playwright() as p:
  assert 'Rutina de prueba' in page.locator('#routineList').inner_text()
  page.locator('#routineName').fill('Modo de manejo'); page.locator('#routineProfile').select_option('driving'); page.locator('#routineForm button[type=submit]').click()
  page.locator('#routineList .routine-row').filter(has_text='Modo de manejo').locator('button').first.click()
- assert page.locator('#view-driving').is_visible() and 'driving-mode' in (page.locator('body').get_attribute('class') or '')
+ assert page.locator('#view-driving').is_visible() and 'driving-mode' in (page.locator('body').get_attribute('class') or ''); capture_screen('CONDUCCION')
  page.locator('#drivingExitBtn').click(); assert page.locator('#view-chat').is_visible(); assert 'Normal' in page.locator('#activeRoutineLabel').inner_text()
  # Agent requests a structured Groq plan and converts numbered steps into tasks.
  open_view('agent')
  page.locator('#agentGoal').fill('Organizar una rutina semanal de estudio y trabajo con prioridades claras.')
  page.locator('#agentPlanBtn').click(); page.wait_for_timeout(80)
  assert page.evaluate('window.__lastAskPayload.agentMode') is True
- assert page.locator('#agentPlanOutput').inner_text().startswith('1.')
+ assert page.locator('#agentPlanOutput').inner_text().startswith('1.'); capture_screen('AGENTE')
  page.locator('#agentConvertTasks').click(); assert page.locator('#taskList .task-item').count() >= 3
  # Notifications shown only from the explicit Android listener permission.
  open_view('notifications')
- assert 'Acceso activado' in page.locator('#notificationAccessLabel').inner_text()
+ assert 'Acceso activado' in page.locator('#notificationAccessLabel').inner_text(); capture_screen('NOTIFICACIONES')
  assert 'Aviso de prueba' in page.locator('#notificationList').inner_text()
  page.locator('#notificationClearBtn').click(); assert 'Aviso de prueba' not in page.locator('#notificationList').inner_text()
  # Security panel reads the native status and toggles the actual bridge operation.
  open_view('security')
- assert 'Cifrado local' in page.locator('#securityStatusGrid').inner_text()
+ assert 'Cifrado local' in page.locator('#securityStatusGrid').inner_text(); capture_screen('SEGURIDAD')
  assert 'AVISOS DEL SISTEMA' in page.locator('#securityStatusGrid').inner_text()
  page.locator('#securityBubbleBtn').click(); page.wait_for_timeout(30)
  assert page.evaluate("JSON.parse(window.JarvisNative.floatingBubbleStatus()).active") is True
@@ -356,7 +366,10 @@ with sync_playwright() as p:
  for width,height in [(360,800),(432,932)]:
   page.set_viewport_size({'width':width,'height':height}); page.wait_for_timeout(100)
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Desbordamiento horizontal a {width}px'
- # Final diagnostics
+ # Final diagnostics and inventory of views that really exist in this app.
+ missing_views=['ENCICLOPEDIA (no existe vista independiente en esta app)','RECORDATORIOS (servicio integrado por comandos/agente, sin vista propia)','AUTOMATIZACIONES (integradas en rutinas/agente, sin vista propia)']
+ inventory=['Evidencia visual JARVIS 2.9.2','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
+ (ARTIFACTS/'CAPTURAS_Y_VISTAS.txt').write_text('\n'.join(inventory),encoding='utf-8')
  assert not errors, f'Errores de página: {errors}'
  assert not console, f'Errores de consola: {console}'
  print(json.dumps({'result':'PASS','pageErrors':errors,'consoleErrors':console,'nativeCalls':page.evaluate('window.__nativeCalls'),'taskCount':page.locator('.task-item').count(),'memoryCount':page.locator('.memory-row').count()},ensure_ascii=False))
