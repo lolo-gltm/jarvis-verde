@@ -32,7 +32,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 34
-        versionName = "2.9.4-groq
+        versionName = "2.9.4-groq"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
