@@ -358,3 +358,24 @@ body.ui-min.min-home-on .m-panel{display:flex;flex:0 0 auto;flex-direction:colum
 body.ui-min.min-home-on .m-panel>button{min-height:44px;text-align:left;padding:0 14px;border-radius:12px;border:0;background:rgba(0,245,155,.07);color:#effff6;font-size:13px}
 body.ui-min.min-home-on #minHome .m-actions{display:grid;gap:8px}
 body.ui-min.min-home-on #minHome .m-plus{left:0}
+
+/* 2.9.6 — tema blanco, sin botón central */
+body.ui-min.min-home-on{background:#fff}
+body.ui-min.min-home-on #minHome{background:#fff;color:#12211a}
+body.ui-min.min-home-on .m-title,body.ui-min.min-home-on .m-greet,body.ui-min.min-home-on .m-temp{color:#0d1f17}
+body.ui-min.min-home-on .m-icon,body.ui-min.min-home-on .m-write,body.ui-min.min-home-on #minHome .m-state,body.ui-min.min-home-on .m-hint,body.ui-min.min-home-on .m-who,body.ui-min.min-home-on .m-card-h,body.ui-min.min-home-on .m-row{color:#4d6b5c}
+body.ui-min.min-home-on #minOrb{filter:none;cursor:pointer}
+body.ui-min.min-home-on .m-b,body.ui-min.min-home-on .m-card,body.ui-min.min-home-on .m-panel{background:#f3f7f5;border-color:#dbe7e1;color:#12211a}
+body.ui-min.min-home-on .m-b.me{background:#e0f5ec;border-color:#bfe6d5}
+body.ui-min.min-home-on .m-b.err{color:#9b1c31;border-color:#f0b4bd}
+body.ui-min.min-home-on .m-row b,body.ui-min.min-home-on .m-pending p{color:#12211a}
+body.ui-min.min-home-on .m-temp{border-bottom-color:#dbe7e1}
+body.ui-min.min-home-on .m-chip,body.ui-min.min-home-on .m-retry{color:#00603f;border-color:#b9ddcd;background:#fff}
+body.ui-min.min-home-on #minHome .m-plus{background:#f3f7f5;border-color:#dbe7e1;color:#12211a}
+body.ui-min.min-home-on .m-form input,body.ui-min.min-home-on #mKey{background:#fff;color:#12211a;border-color:#b9ddcd}
+body.ui-min.min-home-on .m-form button,body.ui-min.min-home-on #mKeyForm button{background:#00875a;color:#fff}
+body.ui-min.min-home-on .m-panel>button{background:#fff;color:#12211a}
+body.ui-min.min-home-on .m-pending{background:#fff8e8;border-color:#ecd59a;color:#4a3a0c}
+body.ui-min.min-home-on .m-cancel,body.ui-min.min-home-on #agentApproval button.pill{background:#fff!important;border-color:#cbd8d2!important;color:#12211a!important}
+body.ui-min.min-home-on #agentApproval{background:#fff!important;color:#12211a!important;box-shadow:0 12px 40px rgba(0,0,0,.18)!important}
+body.ui-min.min-home-on #agentApproval b,body.ui-min.min-home-on #agentApproval p{color:#12211a!important}

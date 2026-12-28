@@ -935,7 +935,7 @@
   });
   window.addEventListener('pagehide',()=>{if(wakeEnabled&&!nativeWake)stopWakeWord();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&wakeEnabled&&!nativeWake){if(recognition){try{recognition.stop();}catch{}}}else if(!document.hidden&&wakeEnabled&&!nativeWake&&!listening){scheduleWakeRestart(1200);}});
-  window.onJarvisNativeWakeResult=(transcript)=>{if(!transcript)return;const wake=splitConfiguredWakeCommand(transcript);if(wakeEnabled&&(wake.triggered||wakeAwaitingCommand))processWakeTranscript(transcript);};
+  window.onJarvisNativeWakeResult=(transcript)=>{if(!transcript)return;if(document.body.classList.contains('speaking')&&!/\b(para|basta|silencio|espera|deja de hablar)\b/.test(normalize(transcript)))return;if(/^te escucho\W*$/.test(normalize(transcript)))return;transcript=String(transcript).replace(/^\s*(?:hey|ey|ei|hei|hay)[\s,]+(?:yarvis|yarbis|jarbis|harvis|charvis|llarvis)\b/i,'hey jarvis');const wake=splitConfiguredWakeCommand(transcript);if(wakeEnabled&&(wake.triggered||wakeAwaitingCommand))processWakeTranscript(transcript);};
   window.onJarvisNativeWakeStatus=(active,message)=>{nativeWakePending=false;nativeWake=!!active;wakeEnabled=!!active;updateWakeUI();if(message)showToast(message);};
   window.onJarvisNativeVoiceStatus=(active,message)=>{nativeDictationPending=false;nativeDictationActive=!!active;setListening(nativeDictationActive);if(message)showToast(message);};
   window.onJarvisNativeDictationResult=(transcript)=>{nativeDictationActive=false;setListening(false);if(transcript&&transcript.trim())sendMessage(transcript.trim());};

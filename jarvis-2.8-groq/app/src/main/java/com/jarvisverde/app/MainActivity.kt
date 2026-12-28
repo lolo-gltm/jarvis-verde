@@ -300,13 +300,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun configureWindow() {
-        window.statusBarColor = Color.rgb(2, 17, 14)
-        window.navigationBarColor = Color.rgb(2, 17, 14)
+        window.statusBarColor = Color.WHITE
+        window.navigationBarColor = Color.WHITE
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
     }
 
@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
             .build()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.rgb(2, 17, 14))
+            setBackgroundColor(Color.WHITE)
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -397,7 +397,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(2, 17, 14))
+            setBackgroundColor(Color.WHITE)
             addView(webView)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->

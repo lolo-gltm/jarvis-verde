@@ -67,7 +67,7 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_5_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_6_{name}.png'
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename))
   captured_screens.append(filename)
@@ -89,14 +89,14 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_5_BROWSER_PREVIEW.png'),full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_6_BROWSER_PREVIEW.png'),full_page=True)
  capture_screen('INICIO_PRINCIPAL')
  # Una sola pantalla: historial, ajustes, escribir, micrófono y agregar.
  assert page.locator('#minHome').is_visible()
- assert page.locator('#minHome button:visible').count()==5
+ assert page.locator('#minHome button:visible').count()==4
  assert page.locator('#minHome input:visible').count()==0
  assert not page.locator('.shell').is_visible()
- page.locator('#mSet').click(); assert page.locator('#mPanel button').count()==5; capture_screen('AJUSTES')
+ page.locator('#mSet').click(); assert page.locator('#mPanel button').count()==6; capture_screen('AJUSTES')
  page.locator('#mSet').click(); page.locator('#mPlus').click(); assert page.locator('#mPanel button').count()==3; capture_screen('AGREGAR')
  page.locator('#mPlus').click(); page.locator('#mWrite').click(); assert page.locator('#mInput').is_visible(); capture_screen('ESCRIBIR'); page.locator('#mWrite').click()
  page.evaluate("window.JarvisNative.fetchWeather=(c)=>setTimeout(()=>window.onJarvisNativeWeather('Clima en '+c+': 22 grados ahora, máxima 27, mínima 15, probabilidad de lluvia 10 por ciento.'),20);0")
@@ -105,7 +105,7 @@ with sync_playwright() as p:
  capture_screen('CLIMA')
  capture_screen('PANTALLA_UNICA')
  # La entrada por voz funciona desde el botón principal y refleja la transcripción.
- page.locator('#mMic').click()
+ page.evaluate("document.getElementById('micBtn').click()")
  assert page.evaluate('window.__nativeCalls.startVoice')==1
  capture_screen('MICROFONO_LISTO')
  page.evaluate("window.onJarvisNativeDictationResult('qué hora es')")
@@ -116,7 +116,7 @@ with sync_playwright() as p:
  page.evaluate("window.JarvisHost.goView('tasks')")
  page.wait_for_timeout(50)
  assert page.locator('#minHome').is_visible()
- assert page.locator('#mMic').is_visible()
+ assert page.locator('#mMic').count()==0
  page.evaluate("window.JarvisHost.goView('chat')")
  # Las acciones externas se confirman desde la misma pantalla principal.
  page.evaluate("window.JarvisHost.sendMessage('abrí WhatsApp')")
@@ -377,7 +377,7 @@ with sync_playwright() as p:
  go_view('settings'); page.evaluate("window.__nextWakeResult='PERMISSION_REQUIRED'"); page.locator('#wakeToggleBtn').evaluate('(el)=>el.click()')
  assert 'Falta permiso de micrófono' in page.locator('#toast').inner_text()
  assert 'active' not in (page.locator('#wakeToggleBtn').get_attribute('class') or '')
- page.locator('#wakeToggleBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startWake')==2
+ page.locator('#wakeToggleBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startWake')==3
  page.evaluate("window.onJarvisNativeWakeResult('Atlas, abrí YouTube')")
  assert 'youtube.com' in (page.locator('#pendingAction a').get_attribute('href') or '')
  before_assistant_voice=page.evaluate('window.__nativeCalls.startVoice')
@@ -503,7 +503,7 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Desbordamiento horizontal a {width}px'
  # Final diagnostics and inventory of views that really exist in this app.
  missing_views=['ENCICLOPEDIA (no existe vista independiente en esta app)','RECORDATORIOS (servicio integrado por comandos/agente, sin vista propia)','AUTOMATIZACIONES (integradas en rutinas/agente, sin vista propia)']
- inventory=['Evidencia visual JARVIS 2.9.5','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
+ inventory=['Evidencia visual JARVIS 2.9.6','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
  (ARTIFACTS/'CAPTURAS_Y_VISTAS.txt').write_text('\n'.join(inventory),encoding='utf-8')
  assert not errors, f'Errores de página: {errors}'
  assert not console, f'Errores de consola: {console}'

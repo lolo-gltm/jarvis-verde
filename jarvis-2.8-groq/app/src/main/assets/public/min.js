@@ -1,9 +1,9 @@
-/* JARVIS Verde 2.9.5 — una sola interfaz principal, controlada por voz. */
+/* JARVIS Verde 2.9.6 — una sola interfaz principal, controlada por voz. */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
   var root=null, canvas=null, ctx=null, points=[], angle=0, energy=0, reduced=false, lastSignature='';
-  var showHome=false, conversing=false, askedConversation=false;
+  var showHome=false, askedWake=false;
   var WEATHER=/^Clima en (.+?): (-?\d+) grados ahora, máxima (-?\d+), mínima (-?\d+), probabilidad de lluvia (\d+) por ciento\.$/;
   var ICON={hist:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',keys:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h1M11 10h1M15 10h1M8 14h8"/>'};
   function icon(n){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[n]+'</svg>';}
@@ -26,13 +26,13 @@
     root.setAttribute('aria-label','Interfaz principal de JARVIS');
     root.innerHTML=
       '<header class="m-head"><button class="m-icon" id="mHist" type="button" aria-label="Inicio o conversación">'+icon('hist')+'</button><div class="m-title">Jarvis</div><button class="m-icon" id="mSet" type="button" aria-label="Ajustes">'+icon('gear')+'</button></header>'+
-      '<section class="m-orbwrap" aria-label="Estado del asistente"><canvas id="minOrb" width="480" height="480" aria-hidden="true"></canvas><div class="m-state" id="mState" role="status" aria-live="polite"></div></section>'+
+      '<section class="m-orbwrap" aria-label="Estado del asistente"><canvas id="minOrb" width="480" height="480" role="button" tabindex="0" aria-label="Activar o apagar Hey Jarvis"></canvas><div class="m-state" id="mState" role="status" aria-live="polite"></div></section>'+
       '<section class="m-empty" id="mEmpty"><div class="m-greet" id="mGreet"></div><p class="m-hint">Preguntame lo que quieras</p></section>'+
       '<section class="m-chat" id="mChat" aria-label="Conversación"><div class="m-log" id="mLog" aria-live="polite"></div><div class="m-chips" id="mChips"></div></section>'+
       '<section class="m-pending" id="mPending" hidden aria-live="polite"></section>'+
       '<section class="m-panel" id="mPanel" hidden></section>'+
       '<form class="m-form" id="mForm" hidden><input id="mInput" type="text" maxlength="2000" autocomplete="off" placeholder="Escribile a Jarvis" aria-label="Mensaje"><button type="submit">Enviar</button></form>'+
-      '<footer class="m-actions"><button class="m-write" id="mWrite" type="button">'+icon('keys')+'<span>Escribir</span></button><button class="m-mic" id="mMic" type="button" aria-label="Hablar con JARVIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg></button><button class="m-plus" id="mPlus" type="button" aria-label="Agregar">'+icon('plus')+'</button></footer>';
+      '<footer class="m-actions"><button class="m-write" id="mWrite" type="button">'+icon('keys')+'<span>Escribir</span></button><span></span><button class="m-plus" id="mPlus" type="button" aria-label="Agregar">'+icon('plus')+'</button></footer>';
     document.body.appendChild(root);
     canvas=$('minOrb');
     ctx=canvas&&canvas.getContext?canvas.getContext('2d'):null;
@@ -90,18 +90,13 @@
     if(classes.contains('thinking'))return 'Jarvis está pensando…';
     if(classes.contains('speaking'))return 'Jarvis está hablando';
     if(!navigator.onLine)return 'Sin conexión. Las funciones locales siguen disponibles.';
-    return conversing?'Conversación continua activa':'';
+    return wakeOn()?'Decí “Hey Jarvis”':'Tocá la esfera para activar “Hey Jarvis”';
   }
   function updateState(){
     var state=$('mState');
     if(!state)return;
     var value=stateText();
     if(state.textContent!==value)state.textContent=value;
-    var mic=$('mMic');
-    if(mic){
-      mic.classList.toggle('active',document.body.classList.contains('listening'));
-      mic.setAttribute('aria-label',document.body.classList.contains('listening')?'Detener escucha':'Hablar con JARVIS');
-    }
   }
   function renderPending(){
     var target=$('mPending'), source=$('pendingAction'), project=$('projectEdits');
@@ -167,19 +162,16 @@
       if(active)bridge.setFloatingBubble(false);
     }catch(_){}
   }
-  function tapMicrophone(){
+  function wakeOn(){var t=$('toggleWake');return !!t&&/Detener/.test(t.textContent);}
+  function toggleHey(){var t=$('toggleWake');if(t)t.click();}
+  function tapOrb(){
     if(document.body.classList.contains('speaking')){
       try{if(window.JarvisNative&&typeof window.JarvisNative.stopSpeaking==='function')window.JarvisNative.stopSpeaking();}catch(_){}
       try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(_){}
       document.body.classList.remove('speaking');
+      return;
     }
-    showHome=false;closePanel();
-    var bridge=window.JarvisNative;
-    if(conversing&&bridge&&typeof bridge.stopConversation==='function'){conversing=false;bridge.stopConversation();return;}
-    // Primer toque: ofrece conversación continua (Android pide confirmación).
-    if(!askedConversation&&bridge&&typeof bridge.startConversation==='function'){askedConversation=true;bridge.startConversation();return;}
-    var mic=$('micBtn');
-    if(mic)mic.click();
+    closePanel();toggleHey();
   }
   function host(){return window.JarvisHost;}
   function say(text){
@@ -204,7 +196,6 @@
   }
   window.JarvisWeather=weather;
   window.onJarvisNativeWeather=function(text){say(String(text));};
-  window.onJarvisNativeConversation=function(active){conversing=!!active;updateState();};
   function closePanel(){var p=$('mPanel');if(p){p.hidden=true;p.textContent='';}}
   function openPanel(kind,items){
     var p=$('mPanel');
@@ -232,6 +223,7 @@
   }
   function settings(){
     openPanel('set',[
+      [wakeOn()?'Apagar “Hey Jarvis”':'Activar “Hey Jarvis”',toggleHey],
       [host()&&host().state().voice?'Silenciar respuestas':'Activar voz',legacy('toggleVoice')],
       ['Cambiar clave de Groq',askKey],
       ['Exportar respaldo',legacy('exportBackupBtn')],
@@ -291,12 +283,12 @@
         var wobble=1+energy*.06*Math.sin(time/190+point[3]*12);
         var px=w/2+x*radius*wobble, py=w/2+y*radius*wobble;
         ctx.globalAlpha=.2+.8*depth;
-        ctx.fillStyle=classes.contains('listening')?'#b8ffe0':classes.contains('thinking')?'#72ffc2':classes.contains('speaking')?'#a5ffdc':'#00d98a';
+        ctx.fillStyle=classes.contains('listening')?'#00b374':classes.contains('thinking')?'#008f5d':classes.contains('speaking')?'#00a36a':'#00875a';
         ctx.beginPath();ctx.arc(px,py,(.8+depth*2)*(w/480)*1.2,0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
       if(energy>.04){
-        ctx.strokeStyle='#00f59b';ctx.lineWidth=1.6;
+        ctx.strokeStyle='#00a36a';ctx.lineWidth=1.6;
         for(var ring=0;ring<3;ring++){
           var progress=(time/1700+ring/3)%1;
           ctx.globalAlpha=(1-progress)*.34*energy;
@@ -317,12 +309,15 @@
     var home=enabled&&!setupOpen()&&window.__JARVIS_TEST_MODULES__!==true;
     document.body.classList.toggle('min-home-on',home);
     if(enabled)render();
+    if(home&&!askedWake&&window.JarvisNative&&window.JarvisNative.startWakeWord){
+      askedWake=true;
+      window.setTimeout(function(){if(!wakeOn()&&!setupOpen())toggleHey();},1800);
+    }
   }
   function init(){
     stopLegacyBubble();
     build();initOrb();
-    var mic=$('mMic');
-    if(mic)mic.addEventListener('click',tapMicrophone);
+    canvas.addEventListener('click',tapOrb);
     bind();
     var chat=$('chatLog');
     if(chat)new MutationObserver(render).observe(chat,{childList:true,subtree:true,characterData:true});
