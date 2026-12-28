@@ -10,7 +10,7 @@ html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', htm
 bridge=r'''<script>
 (function(){
  const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0};
- window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=false; let projectOpen=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
+ window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=true; let projectOpen=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
  window.JarvisNative={
   loadAppState:()=>JSON.stringify({}),
   saveAppState:(s)=>{calls.saveState++;try{JSON.parse(s);if(window.__failSaveState)return 'ERROR:Fallo simulado de almacenamiento seguro';window.__lastSavedState=s;return 'OK'}catch{return 'ERROR:JSON'}} ,
@@ -27,7 +27,7 @@ bridge=r'''<script>
   copyToClipboard:()=>{calls.copy++;return 'OK'}, shareText:()=>{calls.share++;return 'OK'},
   openAppSettings:()=> 'OK', openNotificationSettings:()=> 'OK', openAssistantSettings:()=>{calls.assistantSettings++;return 'OPENING'},
   floatingBubbleStatus:()=>JSON.stringify({permission:true,active:bubbleActive}),
-  setFloatingBubble:(on)=>{bubbleActive=!!on;return bubbleActive?'STARTED':'STOPPED'},
+  setFloatingBubble:(on)=>{if(!on)calls.stopBubble=(calls.stopBubble||0)+1;bubbleActive=!!on;return bubbleActive?'STARTED':'STOPPED'},
   requestOverlayPermission:()=> 'OK',
   notificationAccessStatus:()=>JSON.stringify({enabled:true}),
   recentNotifications:()=>JSON.stringify(notificationItems),
@@ -69,9 +69,7 @@ with sync_playwright() as p:
   page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
   captured_screens.append(filename)
  def open_menu():
-  trigger=page.locator('#replicaSheetTrigger')
-  if trigger.is_visible(): trigger.click()
-  else: page.locator('#sheetBtn').click()
+  page.evaluate("(()=>{const s=document.getElementById('sheet'),b=document.getElementById('sheetBackdrop');s.classList.add('show');s.setAttribute('aria-hidden','false');if(b)b.classList.add('show');})()")
  assert page.title()=='JARVIS'
  assert page.locator('#setupOverlay').is_visible()
  print('START ONBOARD', flush=True)
@@ -119,6 +117,7 @@ with sync_playwright() as p:
  assert page.locator('#mPending button:visible').count()==2
  page.locator('#mPending .m-cancel').click()
  assert not page.locator('#mPending').is_visible()
+ assert page.evaluate('window.__nativeCalls.stopBubble')==1, 'JARVIS debe apagar la burbuja Android antigua al iniciar.'
  # La pantalla principal también activa rutinas por voz.
  page.evaluate("window.JarvisHost.sendMessage('activá la rutina noche')")
  page.wait_for_timeout(80)

@@ -146,6 +146,17 @@
     target.append(heading,detail,actions);
     target.hidden=false;
   }
+  function stopLegacyBubble(){
+    try{
+      var bridge=window.JarvisNative;
+      if(!bridge||typeof bridge.setFloatingBubble!=='function')return;
+      var active=false;
+      if(typeof bridge.floatingBubbleStatus==='function'){
+        try{var status=JSON.parse(bridge.floatingBubbleStatus());active=!!(status&&status.active);}catch(_){}
+      }
+      if(active)bridge.setFloatingBubble(false);
+    }catch(_){}
+  }
   function tapMicrophone(){
     if(document.body.classList.contains('speaking')){
       try{if(window.JarvisNative&&typeof window.JarvisNative.stopSpeaking==='function')window.JarvisNative.stopSpeaking();}catch(_){}
@@ -207,6 +218,7 @@
     if(enabled)render();
   }
   function init(){
+    stopLegacyBubble();
     build();initOrb();
     var mic=$('mMic');
     if(mic)mic.addEventListener('click',tapMicrophone);
