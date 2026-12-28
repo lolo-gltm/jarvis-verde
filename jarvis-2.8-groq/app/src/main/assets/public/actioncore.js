@@ -191,8 +191,14 @@
   }
 
   /* ---------- auditoría ---------- */
+  const ACTION_STATUSES = ['SUCCESS', 'FAILED', 'UNKNOWN'];
+  function resultStatus(result) {
+    if (result && ACTION_STATUSES.includes(result.status)) return result.status;
+    if (!result || !result.ok) return 'FAILED';
+    return result.verified === false ? 'UNKNOWN' : 'SUCCESS';
+  }
   function auditEntry(step, result, now) {
-    return { at: new Date(now || Date.now()).toISOString(), tool: step.tool, risk: step.risk, status: result.ok ? (result.verified === false ? 'sin_verificar' : 'ok') : 'error', detail: clean(result.detail || result.error || '', 160) };
+    return { at: new Date(now || Date.now()).toISOString(), tool: step.tool, risk: step.risk, status: resultStatus(result), detail: clean(result.detail || result.error || '', 160) };
   }
   function pushAudit(list, entry, max) { const out = (Array.isArray(list) ? list : []).concat([entry]); return out.slice(-(max || 100)); }
 
@@ -200,7 +206,7 @@
   async function runPlan(plan, host, opts) {
     const o = Object.assign({ stepTimeoutMs: 110000, totalTimeoutMs: 600000 }, opts || {});
     const started = Date.now(), results = [];
-    let state = 'VALIDATING';
+    let state = 'VALIDATING', hasUnknown = false;
     const emit = (s) => { state = s; if (host.onState) host.onState(s); };
     const check = validatePlan(plan);
     if (!check.ok) { emit('FAILED'); return { state, results, errors: check.errors }; }
@@ -227,15 +233,19 @@
       } catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
       finally { if (timeoutHandle !== null) clearTimeout(timeoutHandle); }
       res = res || { ok: false, error: 'Sin respuesta.' };
-      results.push({ step: recheck, ok: !!res.ok, verified: res.verified, detail: res.detail, error: res.error });
-      if (host.onStep) host.onStep(recheck, res);
-      if (res.cancelled) { emit('CANCELLED'); return { state, results, errors: [] }; }
-      if (!res.ok) { emit('FAILED'); return { state, results, errors: [res.error || 'Falló un paso.'] }; }
+      const status = resultStatus(res);
+      const normalized = { ...res, status, ok: status !== 'FAILED', verified: status === 'SUCCESS' };
+      results.push({ step: recheck, status, ok: normalized.ok, verified: normalized.verified, detail: normalized.detail, error: normalized.error });
+      if (host.onStep) host.onStep(recheck, normalized);
+      if (normalized.cancelled) { emit('CANCELLED'); return { state, results, errors: [] }; }
+      if (status === 'FAILED') { emit('FAILED'); return { state, results, errors: [normalized.error || 'Falló un paso.'] }; }
+      if (status === 'UNKNOWN') hasUnknown = true;
     }
     emit('VERIFYING');
+    if (hasUnknown) { emit('UNKNOWN'); return { state, results, errors: [], status: 'UNKNOWN' }; }
     emit('COMPLETED');
-    return { state, results, errors: [] };
+    return { state, results, errors: [], status: 'SUCCESS' };
   }
 
-  return { MAX_STEPS, SETTINGS, MEDIA, TOOLS, validateStep, validatePlan, extractPlan, describeStep, agentPrompt, parseReminder, auditEntry, pushAudit, runPlan, fmtDur, clean };
+  return { MAX_STEPS, SETTINGS, MEDIA, TOOLS, validateStep, validatePlan, extractPlan, describeStep, agentPrompt, parseReminder, resultStatus, auditEntry, pushAudit, runPlan, fmtDur, clean };
 });

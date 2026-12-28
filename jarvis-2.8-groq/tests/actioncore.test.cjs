@@ -41,7 +41,14 @@ const A = require('../app/src/main/assets/public/actioncore.js');
   r = A.parseReminder('recordame en una hora y media estirar', now); assert.equal(new Date(r.at).getTime() - now.getTime(), 5400000);
   assert.ok(A.parseReminder('recordame algo', now).error);
   assert.equal(A.parseReminder('hola', now), null);
-  // auditoría minimiza datos y limita tamaño
+  // Los resultados del agente usan estados explícitos y auditables.
+  assert.equal(A.resultStatus({ ok: true, verified: true }), 'SUCCESS');
+  assert.equal(A.resultStatus({ ok: true, verified: false }), 'UNKNOWN');
+  assert.equal(A.resultStatus({ ok: false, error: 'fallo' }), 'FAILED');
+  assert.equal(A.auditEntry({ tool: 'flashlight', risk: 'low' }, { ok: true, verified: true }).status, 'SUCCESS');
+  assert.equal(A.auditEntry({ tool: 'media', risk: 'low' }, { ok: true, verified: false }).status, 'UNKNOWN');
+  assert.equal(A.auditEntry({ tool: 'remind', risk: 'medium' }, { ok: false, error: 'fallo' }).status, 'FAILED');
+  // Auditoría minimiza datos y limita tamaño.
   let log = []; for (let i = 0; i < 130; i++) log = A.pushAudit(log, A.auditEntry({ tool: 'speak', risk: 'low' }, { ok: true }), 100);
   assert.equal(log.length, 100);
   // ejecutor
@@ -52,8 +59,10 @@ const A = require('../app/src/main/assets/public/actioncore.js');
   calls.length = 0;
   out = await A.runPlan(plan, { approve: async (_step, pos) => pos.index === 1, exec: async (s) => { calls.push(s.tool); return { ok: true }; } });
   assert.equal(out.state, 'CANCELLED'); assert.equal(calls.length, 1); assert.equal(calls[0], 'flashlight');
-  out = await A.runPlan(plan, { approve: async () => true, exec: async () => ({ ok: false, error: 'boom' }) });
-  assert.equal(out.state, 'FAILED'); assert.equal(out.results.length, 1);
+  out = await A.runPlan(plan, { approve: async () => true, exec: async () => ({ ok: false, status: 'FAILED', error: 'boom' }) });
+  assert.equal(out.state, 'FAILED'); assert.equal(out.results.length, 1); assert.equal(out.results[0].status, 'FAILED');
+  out = await A.runPlan({ steps: [{ tool: 'media', args: { command: 'next' } }] }, { approve: async () => true, exec: async () => ({ ok: true, verified: false, detail: 'Android recibió el comando, no pude verificar el cambio.' }) });
+  assert.equal(out.state, 'UNKNOWN'); assert.equal(out.status, 'UNKNOWN'); assert.equal(out.results[0].status, 'UNKNOWN');
   let n = 0; out = await A.runPlan(plan, { approve: async () => true, cancelled: () => n++ > 0, exec: async () => ({ ok: true }) });
   assert.equal(out.state, 'CANCELLED'); assert.equal(out.results.length, 0);
   out = await A.runPlan({ steps: [{ tool: 'evil', args: {} }] }, { exec: async () => ({ ok: true }) }); assert.equal(out.state, 'FAILED');
