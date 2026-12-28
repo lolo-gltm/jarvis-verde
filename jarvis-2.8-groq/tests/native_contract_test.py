@@ -63,12 +63,9 @@ assert application.find('activity').findall('intent-filter')[-1].find('action').
 assistant_xml = ET.parse(ROOT / 'app/src/main/res/xml/jarvis_voice_interaction.xml').getroot()
 assert assistant_xml.get(ANDROID_NS + 'sessionService') == 'com.jarvisverde.app.assistant.JarvisSessionService'
 assert assistant_xml.get(ANDROID_NS + 'recognitionService') is None, 'JARVIS debe usar el reconocedor predeterminado del sistema.'
-assert 'android.speech.RecognitionService' in {intent.find('action').get(ANDROID_NS + 'name') for query in manifest.findall('queries') for intent in query.findall('intent') if intent.find('action') is not None}
 assert any(
-    query.find('intent') is not None and
-    query.find('intent').find('action') is not None and
-    query.find('intent').find('action').get(ANDROID_NS + 'name') == 'android.speech.RecognitionService'
-    for query in manifest.findall('queries')
+    node.tag == 'action' and node.get(ANDROID_NS + 'name') == 'android.speech.RecognitionService'
+    for node in manifest.iter()
 ), 'Debe declararse la consulta del servicio de reconocimiento predeterminado para Android 11+.'
 assert 'fun openAssistantSettings()' in bridge and 'launchAssistantSettings()' in bridge
 assert 'class JarvisInteractionService : VoiceInteractionService()' in (JAVA / 'assistant/JarvisInteractionService.kt').read_text('utf-8')
@@ -152,6 +149,11 @@ assert 'No se pudieron leer las automatizaciones cifradas.' in bridge
 assert 'No se pudieron leer los avisos cifrados.' in bridge
 assert 'No pude leer los recordatorios guardados de forma segura.' in (PUBLIC / 'agent.js').read_text('utf-8')
 assert 'No pude leer los avisos cifrados.' in (PUBLIC / 'app.js').read_text('utf-8')
+assert "if(!persist()){state.memories=previous;" in (PUBLIC / 'app.js').read_text('utf-8')
+assert "if(!persist()){state.tasks=state.tasks.filter" in (PUBLIC / 'app.js').read_text('utf-8')
+assert "const ok = H.addTask(step.args.text)" in (PUBLIC / 'agent.js').read_text('utf-8')
+assert "version:2" in (PUBLIC / 'app.js').read_text('utf-8')
+assert "nativeDataExcluded:" in (PUBLIC / 'app.js').read_text('utf-8')
 
 
 

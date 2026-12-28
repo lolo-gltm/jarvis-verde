@@ -38,7 +38,7 @@
   async function execStep(step) {
     let res;
     if (step.native) res = await callNative(step);
-    else if (step.tool === 'add_task') { H.addTask(step.args.text); res = { ok: true, status: 'SUCCESS', verified: true, detail: 'Tarea creada.' }; }
+    else if (step.tool === 'add_task') { const ok = H.addTask(step.args.text); res = { ok: !!ok, status: ok ? 'SUCCESS' : 'FAILED', verified: !!ok, detail: ok ? 'Tarea guardada y comprobada.' : '', error: ok ? '' : 'No se pudo guardar la tarea en el almacenamiento local seguro.' }; }
     else if (step.tool === 'add_memory') { const ok = H.addMemory(step.args.text); res = { ok: !!ok, status: ok ? 'SUCCESS' : 'FAILED', verified: !!ok, detail: ok ? 'Guardado en memoria.' : '', error: ok ? '' : 'No se pudo guardar (dato sensible o duplicado).' }; }
     else if (step.tool === 'speak') { H.speak(step.args.text); res = { ok: true, status: 'UNKNOWN', verified: false, detail: 'Pedí leerlo en voz alta, pero no puedo comprobar que se haya reproducido.' }; }
     else res = { ok: false, status: 'FAILED', error: 'Herramienta sin ejecutor.' };

@@ -154,14 +154,17 @@
         const result=window.JarvisNative.saveAppState(serialized);
         if(result==='OK'){
           localStorage.removeItem(STORE_KEY);localStorage.removeItem(LEGACY_STORE_KEY);localStorage.removeItem(ONBOARDING_KEY);
-          needsSecureMigration=false;secureStateError='';return;
+          needsSecureMigration=false;secureStateError='';return true;
         }
         showToast(String(result).replace(/^ERROR:/,'')||'No se pudieron cifrar los datos de JARVIS.');
-        return;
-      }catch{showToast('No se pudieron guardar los datos cifrados de JARVIS.');return;}
+        return false;
+      }catch(error){
+        showToast('No se pudieron guardar los datos cifrados de JARVIS: '+String(error?.message||'error nativo'));
+        return false;
+      }
     }
-    try { localStorage.setItem(STORE_KEY, serialized); }
-    catch { showToast('No hay espacio disponible para guardar los datos. Exportá o borrá elementos.'); }
+    try { localStorage.setItem(STORE_KEY, serialized); return true; }
+    catch { showToast('No hay espacio disponible para guardar los datos. Exportá o borrá elementos.'); return false; }
   }
   function addMessage(role,text,options={}){state.messages.push({id:uid(),role,text:String(text),at:nowISO(),...(options.error?{error:true}:{}),...(options.retryable?{retryable:true}:{})});persist();renderChat();}
   function showToast(msg,action=null){const old=$('toast');if(old)old.remove();const d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');const label=document.createElement('span');label.textContent=msg;d.append(label);if(action&&typeof action.run==='function'){d.classList.add('actionable');const button=document.createElement('button');button.type='button';button.className='toast-action';button.textContent=String(action.label||'Deshacer');button.addEventListener('click',()=>{d.remove();action.run();});d.append(button);}document.body.append(d);setTimeout(()=>d.remove(),5000);}
@@ -189,8 +192,11 @@
   const tokens=CORE.tokens;
   const memoryCategory=CORE.classifyMemory;
   function addMemory(text){
-    const result=CORE.upsertMemory(state.memories,text,uid,nowISO());if(!result.ok)return false;state.memories=result.items.map(m=>({...m,tags:Array.isArray(m.tags)&&m.tags.length?m.tags:memoryTagsFor(m.text,m.category),linkedIds:Array.isArray(m.linkedIds)?m.linkedIds:[],pinned:!!m.pinned}));
-    persist();renderMemory($('memorySearch')?.value||'');return true;
+    const result=CORE.upsertMemory(state.memories,text,uid,nowISO());if(!result.ok)return false;
+    const previous=state.memories;
+    state.memories=result.items.map(m=>({...m,tags:Array.isArray(m.tags)&&m.tags.length?m.tags:memoryTagsFor(m.text,m.category),linkedIds:Array.isArray(m.linkedIds)?m.linkedIds:[],pinned:!!m.pinned}));
+    if(!persist()){state.memories=previous;renderMemory($('memorySearch')?.value||'');return false;}
+    renderMemory($('memorySearch')?.value||'');return true;
   }
   function rankMemories(query,limit=6){return CORE.rankMemories(state.memories,query,limit);}
   function renderMemory(filter=''){
@@ -232,8 +238,10 @@
     if(state.tasks.length >= (CORE.MAX_TASKS||100)){showToast('Llegaste al límite de tareas. Eliminá algunas para agregar otras.');return false;}
     const priority=['high','normal','low'].includes(options.priority)?options.priority:'normal';
     const dueDate=validDateOnly(options.dueDate);
-    state.tasks.push({id:uid(),text:clean,done:false,createdAt:nowISO(),doneAt:null,priority,dueDate});
-    persist();renderTasks();return true;
+    const task={id:uid(),text:clean,done:false,createdAt:nowISO(),doneAt:null,priority,dueDate};
+    state.tasks.push(task);
+    if(!persist()){state.tasks=state.tasks.filter(item=>item.id!==task.id);renderTasks();return false;}
+    renderTasks();return true;
   }
   function removeTask(index){
     if(!Number.isInteger(index)||index<0||index>=state.tasks.length)return false;
@@ -350,7 +358,12 @@
   function normalize(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
   function parseLocal(text){
     const raw=text.trim(),n=normalize(raw);let m;
-    const memoryFact=CORE.parseMemorySaveCommand(raw);if(memoryFact){const fact=memoryFact;if(fact.length>2&&addMemory(fact)){addMessage('assistant',`Guardé este recuerdo en tu dispositivo: “${fact}”. Lo voy a recuperar cuando sea relevante. Podés verlo o borrarlo en Memoria.`);return true;}}
+    const memoryFact=CORE.parseMemorySaveCommand(raw);if(memoryFact){
+      const fact=memoryFact;
+      if(fact.length>2&&addMemory(fact))addMessage('assistant',`Guardé este recuerdo en tu dispositivo: “${fact}”. Lo voy a recuperar cuando sea relevante. Podés verlo o borrarlo en Memoria.`);
+      else addMessage('assistant','No pude guardar ese recuerdo en el almacenamiento local seguro. No voy a decir que quedó guardado.');
+      return true;
+    }
     if(n.includes('olvida todos los recuerdos')||n.includes('borra toda la memoria')){if(!confirm('¿Eliminar todos los recuerdos guardados en este teléfono?')){addMessage('assistant','No eliminé tus recuerdos.');return true;}state.memories=[];persist();renderMemory();addMessage('assistant','Listo: eliminé todos los recuerdos locales.');return true;}
     if((m=n.match(/^(?:olvida|borra|elimina) (?:el recuerdo de |el recuerdo |que )?(.+)$/))){const q=m[1].trim();const hits=rankMemories(q,10);if(hits.length===1){const removedId=hits[0].id;state.memories=state.memories.filter(x=>x.id!==removedId);state.memories.forEach(x=>x.linkedIds=(x.linkedIds||[]).filter(id=>id!==removedId));persist();renderMemory();addMessage('assistant',`Eliminé el recuerdo: “${hits[0].text}”.`);}else if(hits.length>1){addMessage('assistant','Encontré varios recuerdos parecidos. Abrí Memoria y buscá cuál querés eliminar.');}else addMessage('assistant','No encontré un recuerdo que coincida con eso.');return true;}
     if(n.includes('que recordas')||n.includes('que recuerdas')||n.includes('mostrame mi memoria')||n.includes('que sabes de mi')){const query=raw.replace(/qué|que|recordás|recuerdas|mostrame|mi|memoria|sabes|de|mí/gi,' ').trim();const hits=rankMemories(query,6);if(!hits.length){addMessage('assistant','Todavía no tengo recuerdos guardados que coincidan. Podés decir “recordá que…” para guardar uno.');}else{addMessage('assistant','Esto es lo que recuerdo'+(query?' sobre ese tema':'')+':\n'+hits.map(x=>'• '+x.text).join('\n'));}return true;}
@@ -563,22 +576,33 @@
   function shareLastAssistantMessage(){const text=lastAssistantText();if(!text){addMessage('assistant','Todavía no tengo una respuesta para compartir.');return;}shareTextToSystem(text);}
   function exportProfessionalBackup(){
     const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
-    downloadJSON(`jarvis-respaldo-${stamp}.json`,{app:'JARVIS',kind:'professional-backup',version:1,exportedAt:new Date().toISOString(),state:{messages:state.messages,memories:state.memories,timers:state.timers,tasks:state.tasks,voice:!!state.voice,aiEnabled:!!state.aiEnabled,shareMemoryWithAI:!!state.shareMemoryWithAI,guestName:state.guestName,assistantStyle:state.assistantStyle,voiceRate:state.voiceRate,wakePhrase:state.wakePhrase,wakeOnStart:!!state.wakeOnStart,largeText:!!state.largeText,reduceMotion:!!state.reduceMotion,onboardingComplete:!!state.onboardingComplete}});
-    showToast('Respaldo generado. No incluye la clave de Groq.');
+    const backup={
+      app:'JARVIS',kind:'professional-backup',version:2,exportedAt:new Date().toISOString(),
+      state:sanitizeState(state),
+      nativeDataExcluded:['Clave API de Groq','Recordatorios Android','Automatizaciones Bluetooth','Avisos guardados por el acceso a notificaciones','Permisos especiales de Android','Claves de Android Keystore']
+    };
+    downloadJSON(`jarvis-respaldo-${stamp}.json`,backup);
+    showToast('Respaldo del estado de la app generado. No incluye claves ni datos de servicios Android separados.');
   }
   function importProfessionalBackup(file){
     if(!file)return;
     if(file.size>2*1024*1024){showToast('El respaldo supera el límite de 2 MB.');return;}
-    if(!confirm('Importar este respaldo reemplazará el chat, recuerdos, tareas, temporizadores y preferencias locales. La clave Groq no se modifica. ¿Continuar?'))return;
+    if(!confirm('Importar este respaldo reemplazará el estado local de JARVIS: chat, memoria, tareas, temporizadores, rutinas y preferencias. La clave Groq, recordatorios Android, automatizaciones Bluetooth, avisos y permisos especiales quedan fuera y no se modifican. ¿Continuar?'))return;
     const reader=new FileReader();
     reader.onload=()=>{
       try{
         const parsed=JSON.parse(String(reader.result||'{}'));
         const incoming=parsed&&typeof parsed==='object'?(parsed.state||parsed):null;
         if(!incoming||typeof incoming!=='object'||Array.isArray(incoming)||(!Array.isArray(incoming.messages)&&!Array.isArray(incoming.memories)&&!Array.isArray(incoming.timers)&&!Array.isArray(incoming.tasks)))throw new Error('Archivo inválido');
+        const previousState=state;
         state=sanitizeState(incoming);
-        persist();renderAll();renderDashboard();showToast('Respaldo importado correctamente. La clave Groq no se modificó.');
-        addMessage('assistant','Importé el respaldo seleccionado. La memoria, el chat, los temporizadores y preferencias quedaron actualizados.');
+        if(!persist()){
+          state=previousState;renderAll();renderDashboard();
+          showToast('No pude guardar el respaldo en el almacenamiento seguro. Conservé los datos anteriores.');
+          return;
+        }
+        renderAll();renderDashboard();showToast('Respaldo importado correctamente. Los almacenes nativos separados no se modificaron.');
+        addMessage('assistant','Importé el estado local de la app. Recordatorios Android, automatizaciones Bluetooth, avisos y clave Groq no forman parte de este archivo.');
       }catch(e){showToast('No pude importar ese respaldo. Usá un JSON exportado por JARVIS y verificá que no supere 2 MB.');}
     };
     reader.onerror=()=>showToast('No pude leer el archivo seleccionado.');
@@ -821,7 +845,7 @@
   $('dashOpenSettings')?.addEventListener('click',()=>openNativeSettings('app'));
   $('dashNotificationSettings')?.addEventListener('click',()=>openNativeSettings('notification'));
   $('clearDataBtn')?.addEventListener('click',()=>{if(!confirm('¿Restablecer JARVIS? Se borrarán el chat, los recuerdos, las tareas, los temporizadores y las preferencias locales. La clave Groq se conservará.'))return;resetLocalDataAndSetup();});
-  $('memoryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('memoryInput').value.trim();if(!v)return;addMemory(v);$('memoryInput').value='';showToast('Recuerdo guardado y categorizado en este dispositivo.');});
+  $('memoryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('memoryInput').value.trim();if(!v)return;if(addMemory(v)){$('memoryInput').value='';showToast('Recuerdo guardado y categorizado en este dispositivo.');}else showToast('No pude guardar el recuerdo en el almacenamiento seguro.');});
   $('memorySearch').addEventListener('input',e=>renderMemory(e.target.value));
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.go)));

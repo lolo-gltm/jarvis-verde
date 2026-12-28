@@ -10,10 +10,10 @@ html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', htm
 bridge=r'''<script>
 (function(){
  const mem={}; let keyOn=false; const calls={ask:0,saveKey:0,startVoice:0,stopWake:0,stopVoice:0,startWake:0,screen:0,saveState:0,copy:0,share:0,tts:0,stopTts:0,assistantSettings:0};
- window.__nativeCalls=calls; window.__failAskNext=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
+ window.__nativeCalls=calls; window.__failAskNext=false; window.__failSaveState=false; window.__lastAskPayload=null; window.__lastSavedState=''; window.__xssPwned=false; window.__nextVoiceResult=null; window.__nextWakeResult=null; window.__throwVoice=false; let bubbleActive=false; let notificationItems=[{id:'n1',app:'Mensajes',title:'Aviso de prueba',text:'Contenido local cifrado',postedAt:Date.now()}];
  window.JarvisNative={
   loadAppState:()=>JSON.stringify({}),
-  saveAppState:(s)=>{calls.saveState++;window.__lastSavedState=s;try{JSON.parse(s);return 'OK'}catch{return 'ERROR:JSON'}} ,
+  saveAppState:(s)=>{calls.saveState++;try{JSON.parse(s);if(window.__failSaveState)return 'ERROR:Fallo simulado de almacenamiento seguro';window.__lastSavedState=s;return 'OK'}catch{return 'ERROR:JSON'}} ,
   groqKeyStatus:()=>JSON.stringify({configured:keyOn}),
   saveGroqApiKey:(k)=>{calls.saveKey++;if(typeof k!=='string'||k.length<20)return 'ERROR:KEY';keyOn=true;return 'OK'},
   deleteGroqApiKey:()=>{keyOn=false;return 'OK'},
@@ -320,6 +320,9 @@ with sync_playwright() as p:
   page.locator('#exportBackupBtn').click()
  assert dl.value.suggested_filename.startswith('jarvis-respaldo-')
  exported=json.load(open(dl.value.path(),encoding='utf-8')); assert 'apiKey' not in json.dumps(exported) and dummy not in json.dumps(exported)
+ assert exported['version']==2
+ assert all(key in exported['state'] for key in ('routines','activeRoutine','actionLog','focusSessions','responseBudget','groqModel'))
+ assert set(('Clave API de Groq','Recordatorios Android','Automatizaciones Bluetooth','Avisos guardados por el acceso a notificaciones')) <= set(exported['nativeDataExcluded'])
  # Import validates and sanitizes content (HTML is rendered as text, no API key field accepted)
  import json, tempfile, os
  backup={'app':'JARVIS','kind':'professional-backup','version':1,'state':{'messages':[{'id':'duplicado','role':'assistant','text':'<img src=x onerror=alert(1)> texto importado','at':'2026-12-06T10:00:00Z'},{'id':'duplicado','role':'user','text':'Segundo mensaje','at':'2026-12-06T10:01:00Z'}],'memories':[{'id':'duplicado','text':'Memoria importada segura','category':'General'},{'id':'duplicado','text':'<svg onload=window.__xssPwned=true>recuerdo</svg>','category':'General'}],'tasks':[{'id':'duplicado','text':'Tarea importada','done':False},{'id':'duplicado','text':'<img src=x onerror=window.__xssPwned=true> tarea','done':False}],'timers':[{'id':'duplicado','label':'Temporizador válido','endAt':int(time.time()*1000)+300000},{'id':'lejano','label':'Temporizador fuera de rango','endAt':int(time.time()*1000)+2*86400000}],'apiKey':'AIzaSHOULDNOTIMPORT'}}
@@ -333,6 +336,15 @@ with sync_playwright() as p:
  all_ids=[item['id'] for group in ('messages','memories','tasks','timers') for item in imported.get(group,[])]
  assert len(all_ids)==len(set(all_ids)), 'Los IDs importados deben ser únicos entre todas las colecciones.'
  assert len(imported.get('timers',[]))==1, 'Los temporizadores importados deben respetar el límite de 24 horas.'
+ # A failed encrypted save must roll back import and keep the previous in-memory state.
+ rollback={'app':'JARVIS','kind':'professional-backup','version':2,'state':{'memories':[{'id':'nuevo','text':'No debe reemplazar los datos','category':'General'}]}}
+ rollback_path=str(Path(__file__).parent/'jarvis-rollback-backup.json'); open(rollback_path,'w').write(json.dumps(rollback,ensure_ascii=False))
+ page.evaluate("window.__failSaveState=true")
+ page.locator('#importBackupInput').set_input_files(rollback_path); page.wait_for_timeout(120)
+ assert 'Memoria importada segura' in page.locator('#memoryList').inner_text()
+ assert 'No debe reemplazar los datos' not in page.locator('#memoryList').inner_text()
+ assert 'Conservé los datos anteriores' in page.locator('#toast').inner_text()
+ page.evaluate("window.__failSaveState=false")
  # Reject malformed and oversized backup files without corrupting imported state
  bad=str(Path(__file__).parent/'jarvis-bad-backup.json'); open(bad,'w').write('{not json')
  page.locator('#importBackupInput').set_input_files(bad); page.wait_for_timeout(120); assert 'No pude importar' in page.locator('#toast').inner_text(); assert 'Memoria importada segura' in page.locator('#memoryList').inner_text()

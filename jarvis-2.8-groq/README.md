@@ -12,6 +12,8 @@ Esta evolución conserva las pantallas, módulos y documentación funcional de l
 
 **Actualización segura:** las nuevas claves hacen persistentes las builds futuras, pero no pueden recuperar la clave privada de APK anteriores. No desinstales ni actualices sobre una instalación existente hasta comparar certificados y revisar exportación/restauración de datos. La app actual declara `allowBackup=false`; los datos Android Keystore pueden no ser transferibles.
 
+**Respaldo manual 2.9.2:** el JSON versión 2 exporta el estado completo de la app web/local (chat, memoria, tareas, temporizadores, rutinas, preferencias y auditoría) y nunca incluye la clave Groq. No incluye recordatorios Android, automatizaciones Bluetooth, previsualizaciones del lector de notificaciones, permisos especiales ni claves de Android Keystore; esos almacenes siguen separados. La importación solo se considera correcta cuando el guardado cifrado confirma `OK`; si falla, revierte el estado en pantalla y conserva los datos anteriores.
+
 ---
 
 # JARVIS Verde 2.9.1 — Proyectos e interfaz unificada
