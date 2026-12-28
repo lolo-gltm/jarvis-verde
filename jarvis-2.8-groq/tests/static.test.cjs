@@ -29,7 +29,7 @@ assert.doesNotMatch(`${app}\n${core}\n${effects}`, /\beval\s*\(|new\s+Function\s
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
-assert.match(manifest.name, /2\\.9\\.2/);
+assert.match(manifest.name, /2\.9\.2/);
 assert.match(sw, /jarvis-shell-v32-2-9-2-groq/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
 assert.match(gradle, /versionCode = 32/);
@@ -59,7 +59,7 @@ console.log('✓ comandos de abrir compatibles con normalización de tildes');
 console.log('\nPruebas estáticas aprobadas.');
 
 const unified = fs.readFileSync(path.join(root, 'min.css'), 'utf8');
-assert.match(unified, /JARVIS 2\\.9\\.2/);
+assert.match(unified, /JARVIS 2\.9\.2/);
 assert.match(unified, /body\.ui-min \.primary/);
 assert.match(unified, /body\.ui-min \.dock \.mic-button/);
 assert.match(unified, /rgba\(0,245,155/);
