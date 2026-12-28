@@ -90,33 +90,28 @@ with sync_playwright() as p:
  page.locator('.replica-hit[data-view="tasks"]').click(); assert page.locator('#view-tasks').is_visible(); capture_screen('TAREAS'); page.locator('#view-tasks .back-btn').click(); capture_screen('CONVERSACION')
  assert page.locator('.dock button').count()==1
  print('START MEMORY', flush=True)
- # Open command drawer and save/edit memories
+ # Automatic memory is inferred from the conversation; no manual memory form exists.
  page.locator('#replicaSheetTrigger').click(); assert page.locator('#sheet').get_attribute('aria-hidden')=='false'; capture_screen('MENU_PRINCIPAL')
- page.locator('#messageInput').fill('Recordá que me gusta el color verde')
+ page.locator('#messageInput').fill('Prefiero interfaz verde y botones iguales en todas las pantallas')
  page.locator('#textCommandForm button[type=submit]').click()
- assert 'Guardé' in page.locator('#chatLog').inner_text() or 'recuerdo' in page.locator('#chatLog').inner_text().lower()
+ assert page.locator('#memoryForm').count()==0
  page.locator('#sheet [data-view="memory"]').click(); assert page.locator('#view-memory').is_visible(); capture_screen('MEMORIA')
  assert page.locator('.memory-row').count()==1
- page.locator('[aria-label="Editar recuerdo"]').click(); page.locator('input[aria-label="Editar texto del recuerdo"]').fill('Prefiero interfaz verde esmeralda')
- page.locator('[aria-label="Editar recuerdo"]').click(); assert 'verde esmeralda' in page.locator('#memoryList').inner_text()
- # Memory undo + category filter
+ assert 'interfaz verde' in page.locator('#memoryList').inner_text()
  page.locator('.memory-delete').last.click(); assert page.locator('.memory-row').count()==0
  page.locator('.toast-action').click(); assert page.locator('.memory-row').count()==1
- # Add memory form and search
- page.locator('#memoryInput').fill('Tengo un BMW E36'); page.locator('#memoryForm button').click()
- page.locator('#memoryFilters [data-filter=Autos]').click(); assert page.locator('.memory-row').count()==1; page.locator('#memoryFilters [data-filter=Todas]').click()
- page.locator('#memorySearch').fill('BMW'); assert page.locator('.memory-row').count()==1
- page.locator('#memorySearch').fill(''); assert page.locator('.memory-row').count()==2
- page.locator('[aria-label="Fijar recuerdo"]').first.click(); assert 'Fijado' in page.locator('#memoryList').inner_text()
- page.evaluate("window.prompt=()=> 'BMW'"); page.locator('[aria-label="Relacionar recuerdo"]').nth(1).click(); assert '1 vínculo' in page.locator('#memoryList').inner_text()
+ page.locator('#memorySearch').fill('verde'); assert page.locator('.memory-row').count()==1
+ page.locator('#memorySearch').fill('')
  print('START TASKS', flush=True)
  # Go back home; command tests
  page.locator('#view-memory .back-btn').click()
  def cmd(text):
   if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
   page.locator('#messageInput').fill(text); page.locator('#textCommandForm button[type=submit]').click(); page.wait_for_timeout(50)
- cmd('olvidá el recuerdo de BMW E36'); assert page.locator('#memoryList .memory-row').count()==1; assert '0 vínculos' in page.locator('#memoryList').inner_text()
- cmd('qué recordás sobre verde esmeralda'); assert 'verde esmeralda' in page.locator('#chatLog').inner_text()
+ cmd('mi auto es un BMW E36'); assert page.locator('#memoryList .memory-row').count()==2
+ page.locator('#view-memory .back-btn').click()
+ cmd('olvidá el recuerdo de BMW E36'); assert page.locator('#memoryList .memory-row').count()==1; assert 'BMW E36' not in page.locator('#memoryList').inner_text()
+ cmd('qué recordás sobre interfaz verde'); assert 'interfaz verde' in page.locator('#chatLog').inner_text()
  cmd('agregá tarea revisar aceite'); assert 'revisar aceite' in page.locator('#chatLog').inner_text()
  cmd('mis tareas'); assert page.locator('#view-tasks').is_visible(); assert 'revisar aceite' in page.locator('#taskList').inner_text()
  # add task by form, complete, remove

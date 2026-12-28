@@ -42,6 +42,34 @@
     return match ? originalSuffix(value, match[1]) : null;
   }
 
+  // Memoria automática local, sin consultar otro modelo ni abrir una petición adicional.
+  function isSensitiveMemory(value) {
+    const text = normalize(value);
+    const sensitive = /\b(?:contrasena|password|passcode|token|api[_ -]?key|gsk|clave|pin|cvv|cbu|cvu|dni|documento|tarjeta|cuenta bancaria|domicilio|direccion exacta|ubicacion exacta|coordenadas|diagnostico|enfermedad|medicacion|medicamento|tratamiento medico|salud|religion|iglesia|politica|partido politico|orientacion sexual|sexualidad|raza|etnia)\b/;
+    return sensitive.test(text) ||
+      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(String(value || '')) ||
+      /\b\d{7,}\b/.test(String(value || ''));
+  }
+
+  function extractAutomaticMemory(value) {
+    const raw = String(value || '').replace(/\s+/g, ' ').trim();
+    if (raw.length < 12 || raw.length > MAX_MEMORY_TEXT || isSensitiveMemory(raw)) return null;
+    const text = normalize(raw);
+    const durable = [
+      /^(?:prefiero|me gusta|no me gusta|me interesa|suelo usar|normalmente uso|siempre uso)\b/,
+      /^(?:de ahora en adelante|a partir de ahora|en adelante|para futuras conversaciones|cuando trabajemos en)\b/,
+      /^mi (?:telefono|celular|movil|computadora|pc|notebook|auto|coche|vehiculo|proyecto|app|aplicacion|asistente|dispositivo) (?:es|se llama|usa|tiene)\b/,
+      /^mi proyecto (?:es|se llama|consiste en)\b/,
+      /^(?:estoy trabajando en|estoy desarrollando|estoy creando)\b/,
+      /^(?:uso mi (?:telefono|celular|computadora|pc|motorola)|tengo (?:un|una) (?:motorola|iphone|samsung|bmw|mercedes|volkswagen))\b/,
+      /^(?:para (?:jarvis|el proyecto|la app|la aplicacion)|en (?:jarvis|mi proyecto))\b.*\b(?:prefiero|quiero|manten|conserva|usa|evita)\b/,
+      /^quiero que (?:jarvis|el asistente) (?:siempre|de ahora en adelante)\b/
+    ];
+    if (!durable.some(pattern => pattern.test(text))) return null;
+    if (/[?؟]$/.test(raw) || /\b(?:hoy|manana|esta tarde|esta noche|por ahora|solo por hoy|esta semana)\b/.test(text)) return null;
+    return raw;
+  }
+
   function classifyMemory(value) {
     const text = normalize(value);
     if (/proyecto|cartech|jarvis|juego|web|html|pagina|app/.test(text)) return 'Proyectos';
@@ -373,7 +401,7 @@
       .map(m => ({ role: m.role, content: String(m.text) }));
     const lastUserIndex = history.map(m => m.role).lastIndexOf('user');
     const lastUser = lastUserIndex >= 0 ? history[lastUserIndex].content : '';
-    const memory = options.shareMemory ? rankMemories(options.memories || [], lastUser, 8).map(m => m.text) : [];
+    const memory = options.shareMemory === false ? [] : rankMemories(options.memories || [], lastUser, 8).filter(m => !isSensitiveMemory(m.text)).map(m => m.text);
     if (lastUserIndex >= 0) {
       history[lastUserIndex].content += `\n\n[Preferencia de estilo: ${styleTone(options.style)} Respondé en español argentino.]`;
     }
@@ -382,7 +410,7 @@
 
   return {
     APP_VERSION, MAX_INPUT, MAX_TASKS, MAX_MEMORY_TEXT, MAX_TASK_TEXT,
-    normalize, tokens, parseMemorySaveCommand, classifyMemory, upsertMemory, rankMemories,
+    normalize, tokens, parseMemorySaveCommand, extractAutomaticMemory, isSensitiveMemory, classifyMemory, upsertMemory, rankMemories,
     splitWakeCommand, splitConfiguredWakeCommand, sanitizePhone, isAllowedActionUrl,
     evaluateExpression, parseCalculation, parseTimer, parseTimerCommand, parseTask, parseForgetCommand,
     transcript, styleTone, buildGroqPayload, originalSuffix

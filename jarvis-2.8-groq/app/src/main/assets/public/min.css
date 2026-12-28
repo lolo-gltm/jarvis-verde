@@ -163,3 +163,86 @@ body.ui-min .setup-check input{border-color:rgba(0,245,155,.36);background:#1524
 body.ui-min .setup-check input:checked{background:linear-gradient(90deg,#00bd79,#00f59b);border-color:#a5ffdc;box-shadow:0 0 12px rgba(0,245,155,.32)}
 body.ui-min input[type="checkbox"],body.ui-min input[type="radio"],body.ui-min select{accent-color:#00d98a}
 @media(prefers-reduced-motion:reduce){body.ui-min button{transition:none}}
+
+
+/* JARVIS 2.9.2 · acabado esmeralda coherente en todas las secciones. */
+body.ui-min .view:not(.home){color:#edf9f3}
+body.ui-min .section-head h1,
+body.ui-min .sheet-title,
+body.ui-min .section-head .eyebrow{color:#8dffcd}
+body.ui-min .section-head p,
+body.ui-min .small-note{color:#9cb5a8}
+body.ui-min .panel,
+body.ui-min .settings-panel,
+body.ui-min .metric-card,
+body.ui-min .daily-briefing-panel,
+body.ui-min .focus-panel,
+body.ui-min .routine-card,
+body.ui-min .notification-card,
+body.ui-min .security-card{
+  border-color:rgba(0,245,155,.18);
+  background:linear-gradient(155deg,rgba(0,245,155,.055),rgba(13,24,20,.92) 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 7px 20px rgba(0,0,0,.18)
+}
+body.ui-min .field,
+body.ui-min input:not([type=checkbox]):not([type=radio]),
+body.ui-min textarea,
+body.ui-min select{
+  border-color:rgba(0,245,155,.2);
+  background:rgba(10,23,18,.82);
+  color:#edf9f3
+}
+body.ui-min .field:focus,
+body.ui-min input:focus,
+body.ui-min textarea:focus,
+body.ui-min select:focus{
+  border-color:rgba(0,245,155,.68);
+  outline:none;
+  box-shadow:0 0 0 3px rgba(0,245,155,.1)
+}
+body.ui-min .back-row .status-chip,
+body.ui-min .status-chip{
+  border-color:rgba(0,245,155,.2);
+  background:rgba(0,245,155,.055);
+  color:#8dffcd
+}
+body.ui-min .memory-auto-note{
+  display:flex;flex-direction:column;gap:5px;padding:13px 15px;
+  border:1px solid rgba(0,245,155,.24);border-radius:15px;
+  background:linear-gradient(145deg,rgba(0,245,155,.09),rgba(16,29,24,.86));
+  color:#dff9ec;line-height:1.45
+}
+body.ui-min .memory-auto-note strong{color:#8dffcd;font-size:12px;letter-spacing:.06em}
+body.ui-min .memory-auto-note span{color:#b5c9be;font-size:11px}
+body.ui-min .memory-list{gap:9px;padding-bottom:10px}
+body.ui-min .memory-row{
+  align-items:center;gap:10px;padding:13px 12px;min-height:72px;
+  border:1px solid rgba(0,245,155,.2);border-radius:16px;
+  background:linear-gradient(155deg,rgba(0,245,155,.075),rgba(17,28,25,.9) 72%);
+  color:#edf9f3;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18)
+}
+body.ui-min .memory-row:hover{border-color:rgba(0,245,155,.48);box-shadow:0 0 16px rgba(0,245,155,.1)}
+body.ui-min .memory-meta{display:block;color:#8fa79a;font-size:10px;margin-top:5px}
+body.ui-min .memory-flags{gap:5px}
+body.ui-min .memory-flags span{border:1px solid rgba(0,245,155,.2);border-radius:999px;background:rgba(0,245,155,.055);color:#9cebc5;padding:3px 7px;font-size:9px}
+body.ui-min .memory-row .memory-delete{
+  flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  display:grid;place-items:center;border:1px solid rgba(255,108,126,.28);
+  border-radius:13px;background:rgba(75,24,32,.45);color:#ffb6c0;font-size:22px
+}
+body.ui-min .memory-row .memory-delete:active{background:rgba(130,32,48,.55);transform:scale(.96)}
+body.ui-min #memorySearch{min-height:46px;border:1px solid rgba(0,245,155,.2);border-radius:13px;background:rgba(11,24,20,.78);color:#edf9f3}
+body.ui-min #memorySearch:focus{outline:none;border-color:rgba(0,245,155,.65);box-shadow:0 0 0 3px rgba(0,245,155,.1)}
+body.ui-min .memory-filters .filter{min-height:40px;border:1px solid rgba(0,245,155,.2);border-radius:999px;background:rgba(15,29,25,.72);color:#a7bdb0}
+body.ui-min .memory-filters .filter.active,
+body.ui-min .memory-filters .filter[aria-pressed="true"]{
+  background:linear-gradient(135deg,#a5ffdc,#00d98a);border-color:#a5ffdc;color:#04150e;box-shadow:0 0 15px rgba(0,245,155,.18)
+}
+body.ui-min .settings-actions button,
+body.ui-min .action-grid button,
+body.ui-min .memory-filters button,
+body.ui-min .tool-btn,
+body.ui-min .action-tile,
+body.ui-min .project-item,
+body.ui-min .driving-control{min-height:44px}
+@media(prefers-reduced-motion:reduce){body.ui-min .memory-row,body.ui-min .memory-delete{transition:none}}

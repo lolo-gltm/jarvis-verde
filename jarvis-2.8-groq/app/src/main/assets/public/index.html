@@ -566,12 +566,12 @@ body:has(#view-chat.active) .topbar{display:none}
 
   <!-- ===== MEMORIA ===== -->
   <section class="view" id="view-memory">
-    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">MEMORIA LOCAL</span></div>
-    <div class="section-head"><div class="eyebrow">ARCHIVO PERSONAL</div><h1>Memoria</h1><p>Recuerdos guardados en este teléfono. JARVIS puede recuperarlos cuando se lo pidas.</p></div>
-    <form class="memory-add" id="memoryForm"><input class="field" id="memoryInput" maxlength="300" placeholder="Escribí algo para recordar" aria-label="Recuerdo"><button class="primary" type="submit">Guardar</button></form>
+    <div class="back-row"><button class="back-btn" data-view="chat" type="button">← INICIO</button><span class="status-chip">MEMORIA AUTOMÁTICA</span></div>
+    <div class="section-head"><div class="eyebrow">CONTEXTO PERSONAL · LOCAL</div><h1>Memoria</h1><p>JARVIS detecta preferencias y datos duraderos mientras conversamos. Los guarda cifrados en este teléfono y recupera solo lo relevante.</p></div>
+    <div class="notice memory-auto-note"><strong>Gestión automática activa</strong><span>No tenés que escribir ni organizar recuerdos. Podés buscar, revisar o borrar cualquiera.</span></div>
     <span id="memoryCount" hidden>0</span>
-    <input class="field" id="memorySearch" type="search" maxlength="100" placeholder="Buscar en la memoria" aria-label="Buscar recuerdos">
-    <div class="memory-filters" id="memoryFilters" role="group" aria-label="Filtrar recuerdos">
+    <input class="field" id="memorySearch" type="search" maxlength="100" placeholder="Buscar un recuerdo" aria-label="Buscar recuerdos">
+    <div class="memory-filters" id="memoryFilters" role="group" aria-label="Filtrar recuerdos automáticos">
       <button class="filter active" type="button" data-filter="Todas" aria-pressed="true">Todas</button>
       <button class="filter" type="button" data-filter="Proyectos" aria-pressed="false">Proyectos</button>
       <button class="filter" type="button" data-filter="Autos" aria-pressed="false">Autos</button>
@@ -666,9 +666,8 @@ body:has(#view-chat.active) .topbar{display:none}
       <a class="setup-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Administrar claves Groq ↗</a>
     </div>
     <div class="panel settings-panel">
-      <div class="sheet-title"><span>PRIVACIDAD Y MEMORIA</span></div>
-      <p class="small-note" id="memoryAiNote">La memoria solo se comparte con Groq cuando activás esta opción. Revisá los datos antes de enviarlos.</p>
-      <button class="pill" id="toggleMemoryAI" type="button">Compartir recuerdos con Groq</button>
+      <div class="sheet-title"><span>PRIVACIDAD Y MEMORIA AUTOMÁTICA</span></div>
+      <p class="small-note" id="memoryAiNote">JARVIS guarda preferencias y datos duraderos de forma cifrada en este teléfono. En cada consulta solo adjunta a Groq los recuerdos pertinentes; contraseñas, claves y datos sensibles se excluyen automáticamente. No se realiza una llamada adicional para crear recuerdos.</p>
       <div id="cloudAISetting" hidden><p id="cloudAiStatus" class="small-note">IA web desactivada.</p><button class="pill" id="toggleAI" type="button">Activar IA web</button></div>
       <div id="webAccessPanel" hidden><label class="setup-label" for="serverAccessCode">CÓDIGO PRIVADO DE SERVIDOR</label><input class="field" id="serverAccessCode" type="password" maxlength="256"><p class="small-note" id="serverAccessStatus"></p><button class="pill" id="saveServerAccessCode" type="button">Guardar para esta sesión</button><button class="pill" id="clearServerAccessCode" type="button">Borrar código</button></div>
       <p class="small-note" id="testAiPanel"></p>
@@ -925,8 +924,7 @@ body:has(#view-chat.active) .topbar{display:none}
       <label class="setup-label" for="setupStyle">ESTILO DEL ASISTENTE</label><select class="setup-select" id="setupStyle"><option value="Profesional">Profesional · preciso y ordenado</option><option value="Cercano">Cercano · natural y amigable</option><option value="Directo">Directo · respuestas breves</option></select>
       <label class="setup-label">VOZ Y PRIVACIDAD</label>
       <label class="setup-check"><input id="setupVoice" type="checkbox" checked> <span>JARVIS responde en voz alta en español argentino</span></label>
-      <label class="setup-check"><input id="setupMemory" type="checkbox"> <span>Permitir que Groq use recuerdos relevantes cuando se los pida</span></label>
-      <label class="setup-label" for="wakePhraseInput">FRASE DE ACTIVACIÓN</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
+            <label class="setup-label" for="wakePhraseInput">FRASE DE ACTIVACIÓN</label><input class="setup-input" id="wakePhraseInput" maxlength="24" value="Jarvis" placeholder="Por ejemplo: Jarvis" autocomplete="off" spellcheck="false">
       <label class="setup-check"><input id="wakeOnStart" type="checkbox"> <span>Activar escucha continua cuando abra JARVIS</span></label>
       <p class="small-note">La escucha usa el micrófono y Android puede mostrar una notificación mientras está activa. Podés apagarla desde la pantalla principal.</p>
       <label class="setup-label" for="setupVoiceRate">VELOCIDAD DE LA VOZ</label><select class="setup-select" id="setupVoiceRate"><option value="0.9">Tranquila</option><option value="1" selected>Natural</option><option value="1.12">Rápida</option></select>

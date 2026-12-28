@@ -65,7 +65,7 @@
     messages:[{id:uid(),role:'assistant',text:'Soy JARVIS. Estoy listo para ayudarte. Decime tu orden usando el micrófono.',at:nowISO()}],
     groqModel:'openai/gpt-oss-120b',
     memories:[], timers:[], tasks:[], routines:defaultRoutines(), activeRoutine:'routine-normal', previousRoutine:'', drivingMode:false, agentLastPlan:'', actionLog:[], focusDay:localDayKey(), focusSessions:0, responseBudget:'normal',
-    voice:true, aiEnabled:false, shareMemoryWithAI:false, guestName:'Huésped', assistantStyle:'Profesional', voiceRate:1, wakePhrase:'jarvis', wakeOnStart:false, largeText:false, reduceMotion:false, onboardingComplete:false
+    voice:true, aiEnabled:false, guestName:'Huésped', assistantStyle:'Profesional', voiceRate:1, wakePhrase:'jarvis', wakeOnStart:false, largeText:false, reduceMotion:false, onboardingComplete:false
   });
   let needsSecureMigration=false, secureStateError='';
   function loadInitialState(){
@@ -112,7 +112,6 @@
       tasks:(Array.isArray(raw.tasks)?raw.tasks:[]).filter(t=>t&&typeof t==='object'&&typeof t.text==='string'&&t.text.trim()).map(t=>({id:safeId(t.id),text:t.text.trim().slice(0,CORE.MAX_TASK_TEXT||160),done:!!t.done,createdAt:validDate(t.createdAt),doneAt:t.doneAt?validDate(t.doneAt):null,priority:['high','normal','low'].includes(t.priority)?t.priority:'normal',dueDate:typeof t.dueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.dueDate)&&Number.isFinite(Date.parse(t.dueDate+'T12:00:00'))&&localDayKey(new Date(t.dueDate+'T12:00:00'))===t.dueDate?t.dueDate:''})).slice(0,CORE.MAX_TASKS||100),
       voice:typeof raw.voice==='boolean'?raw.voice:true,
       aiEnabled:!!raw.aiEnabled,
-      shareMemoryWithAI:!!raw.shareMemoryWithAI,
       groqModel:typeof raw.groqModel==='string'&&raw.groqModel.trim().length>=3&&raw.groqModel.trim().length<=120&&/^[A-Za-z0-9][A-Za-z0-9._:/@+\-]+$/.test(raw.groqModel.trim())?raw.groqModel.trim():'openai/gpt-oss-120b',
       guestName:typeof raw.guestName==='string'?raw.guestName.trim().slice(0,28)||'Huésped':'Huésped',
       assistantStyle:['Profesional','Cercano','Directo'].includes(raw.assistantStyle)?raw.assistantStyle:'Profesional',
@@ -198,30 +197,68 @@
     if(!persist()){state.memories=previous;renderMemory($('memorySearch')?.value||'');return false;}
     renderMemory($('memorySearch')?.value||'');return true;
   }
+  function rememberAutomatically(text){
+    const candidate=CORE.extractAutomaticMemory(text);
+    if(!candidate)return false;
+    const key=normalize(candidate);
+    if(state.memories.some(m=>normalize(m.text)===key))return false;
+    return addMemory(candidate);
+  }
   function rankMemories(query,limit=6){return CORE.rankMemories(state.memories,query,limit);}
   function renderMemory(filter=''){
-    const box=$('memoryList');box.textContent='';$('memoryCount').textContent=state.memories.length;$('memorySubcount').textContent=`${state.memories.length} elementos`;
-    const f=normalize(filter);const items=state.memories.filter(m=>(memoryFilter==='Todas'||(m.category||memoryCategory(m.text))===memoryFilter)&&(!f||normalize(`${m.text} ${m.category||''} ${(m.tags||[]).join(' ')}`).includes(f))).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
-    document.querySelectorAll('#memoryFilters [data-filter]').forEach(b=>{const active=b.dataset.filter===memoryFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    if(!items.length){const e=document.createElement('div');e.className='empty';e.textContent=state.memories.length?'No encontré recuerdos con esa búsqueda.':'Todavía no hay recuerdos. Decí “recordá que…” o escribí uno corto arriba.';box.append(e);return;}
+    const box=$('memoryList');if(!box)return;box.textContent='';
+    $('memoryCount').textContent=state.memories.length;
+    const subcount=$('memorySubcount');if(subcount)subcount.textContent=`${state.memories.length} recuerdos`;
+    const f=normalize(filter);
+    const items=state.memories
+      .filter(m=>(memoryFilter==='Todas'||(m.category||memoryCategory(m.text))===memoryFilter)&&(!f||normalize(`${m.text} ${m.category||''} ${(m.tags||[]).join(' ')}`).includes(f)))
+      .sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+    document.querySelectorAll('#memoryFilters [data-filter]').forEach(b=>{
+      const active=b.dataset.filter===memoryFilter;
+      b.classList.toggle('active',active);
+      b.setAttribute('aria-pressed',String(active));
+    });
+    if(!items.length){
+      const e=document.createElement('div');e.className='empty';
+      e.textContent=state.memories.length
+        ?'No encontré recuerdos con esa búsqueda.'
+        :'Todavía no detecté datos duraderos. Seguí conversando normalmente; JARVIS guardará preferencias y detalles útiles cuando aparezcan.';
+      box.append(e);return;
+    }
     items.forEach(m=>{
       const row=document.createElement('div');row.className='memory-row';
       const wrap=document.createElement('div');wrap.style.minWidth='0';wrap.style.flex='1';
-      const s=document.createElement('span');s.textContent=m.text;
-      const meta=document.createElement('small');meta.style.cssText='display:block;color:var(--muted);font-size:10px;margin-top:4px';const linkCount=(m.linkedIds||[]).length;meta.textContent=`${m.category||memoryCategory(m.text)} · ${new Date(m.updatedAt||m.createdAt||Date.now()).toLocaleDateString('es-AR')} · ${linkCount} ${linkCount===1?'vínculo':'vínculos'}`;
-      const flags=document.createElement('div');flags.className='memory-flags';(m.tags||memoryTagsFor(m.text,m.category)).slice(0,4).forEach(tag=>{const chip=document.createElement('span');chip.textContent=tag;flags.append(chip);});if(m.pinned){const chip=document.createElement('span');chip.textContent='Fijado';flags.prepend(chip);}wrap.append(s,meta,flags);
-      const edit=document.createElement('button');edit.type='button';edit.className='memory-edit';edit.setAttribute('aria-label','Editar recuerdo');edit.textContent='Editar';
-      edit.onclick=()=>{
-        const input=document.createElement('input');input.className='field';input.maxLength=300;input.value=m.text;input.setAttribute('aria-label','Editar texto del recuerdo');
-        wrap.replaceChild(input,s);edit.textContent='Guardar';
-        edit.onclick=()=>{const value=input.value.trim();if(value.length<3){showToast('El recuerdo debe tener al menos 3 caracteres.');return;}m.text=value;m.category=memoryCategory(value);m.tags=memoryTagsFor(value,m.category);m.updatedAt=nowISO();persist();renderMemory($('memorySearch')?.value||'');showToast('Recuerdo actualizado.');};
-        input.focus();input.select();
+      const value=document.createElement('span');value.textContent=m.text;
+      const meta=document.createElement('small');meta.className='memory-meta';
+      meta.textContent=`${m.category||memoryCategory(m.text)} · ${new Date(m.updatedAt||m.createdAt||Date.now()).toLocaleDateString('es-AR')}`;
+      const flags=document.createElement('div');flags.className='memory-flags';
+      (m.tags||memoryTagsFor(m.text,m.category)).slice(0,4).forEach(tag=>{
+        const chip=document.createElement('span');chip.textContent=tag;flags.append(chip);
+      });
+      wrap.append(value,meta,flags);
+      const del=document.createElement('button');del.type='button';del.className='memory-delete';
+      del.setAttribute('aria-label','Eliminar recuerdo');del.textContent='×';
+      del.onclick=()=>{
+        const previous=state.memories.map(item=>({...item,linkedIds:[...(item.linkedIds||[])]}));
+        const index=state.memories.findIndex(item=>item.id===m.id);if(index<0)return;
+        const removed=state.memories.splice(index,1)[0];
+        const linked=state.memories.map(item=>({id:item.id,linkedIds:[...(item.linkedIds||[])]}))
+          .filter(item=>item.linkedIds.includes(m.id));
+        state.memories.forEach(item=>{item.linkedIds=(item.linkedIds||[]).filter(id=>id!==m.id);});
+        if(!persist()){state.memories=previous;renderMemory($('memorySearch')?.value||'');return;}
+        renderMemory($('memorySearch')?.value||'');
+        showToast('Recuerdo eliminado.',{label:'Deshacer',run:()=>{
+          const beforeUndo=state.memories.map(item=>({...item,linkedIds:[...(item.linkedIds||[])]}));
+          state.memories.splice(Math.min(index,state.memories.length),0,removed);
+          linked.forEach(saved=>{
+            const item=state.memories.find(x=>x.id===saved.id);
+            if(item)item.linkedIds=saved.linkedIds;
+          });
+          if(!persist()){state.memories=beforeUndo;renderMemory($('memorySearch')?.value||'');return;}
+          renderMemory($('memorySearch')?.value||'');
+        }});
       };
-      const pin=document.createElement('button');pin.type='button';pin.className='memory-edit';pin.setAttribute('aria-label',m.pinned?'Desfijar recuerdo':'Fijar recuerdo');pin.textContent=m.pinned?'★':'☆';pin.onclick=()=>{m.pinned=!m.pinned;m.updatedAt=nowISO();persist();renderMemory($('memorySearch')?.value||'');};
-      const link=document.createElement('button');link.type='button';link.className='memory-edit';link.setAttribute('aria-label','Relacionar recuerdo');link.textContent='Vincular';link.onclick=()=>{const query=prompt('Escribí una palabra para encontrar otro recuerdo relacionado:');if(!query)return;const other=rankMemories(query,8).find(x=>x.id!==m.id);if(!other){showToast('No encontré otro recuerdo para vincular.');return;}m.linkedIds=Array.from(new Set([...(m.linkedIds||[]),other.id]));other.linkedIds=Array.from(new Set([...(other.linkedIds||[]),m.id]));m.updatedAt=nowISO();other.updatedAt=nowISO();persist();renderMemory($('memorySearch')?.value||'');showToast('Recuerdos relacionados.');};
-      const del=document.createElement('button');del.type='button';del.className='memory-delete';del.setAttribute('aria-label','Eliminar recuerdo');del.textContent='×';
-      del.onclick=()=>{const index=state.memories.findIndex(x=>x.id===m.id);if(index<0)return;const removed=state.memories.splice(index,1)[0];const linked=state.memories.map(item=>({id:item.id,linkedIds:[...(item.linkedIds||[])]})).filter(item=>item.linkedIds.includes(m.id));state.memories.forEach(item=>{item.linkedIds=(item.linkedIds||[]).filter(id=>id!==m.id);});persist();renderMemory($('memorySearch')?.value||'');showToast('Recuerdo eliminado.',{label:'Deshacer',run:()=>{state.memories.splice(Math.min(index,state.memories.length),0,removed);linked.forEach(saved=>{const item=state.memories.find(x=>x.id===saved.id);if(item)item.linkedIds=saved.linkedIds;});persist();renderMemory($('memorySearch')?.value||'');}});};
-      row.append(wrap,pin,link,edit,del);box.append(row);
+      row.append(wrap,del);box.append(row);
     });
   }
 
@@ -431,7 +468,7 @@
   async function askAI(screenImageBase64=null, mode='chat'){
     const msgs=state.messages.filter(m=>(m.role==='user'||m.role==='assistant')&&!m.error).slice(-12).map(m=>({role:m.role,content:m.text}));
     const lastUser=msgs.filter(m=>m.role==='user').slice(-1)[0]?.content||'';
-    const relevantMemory=state.shareMemoryWithAI?rankMemories(lastUser,8).map(m=>m.text):[];
+    const relevantMemory=rankMemories(lastUser,8).filter(m=>!CORE.isSensitiveMemory(m.text)&&normalize(m.text)!==normalize(lastUser)).map(m=>m.text).slice(0,8);
     const latestUser=msgs.map((m,i)=>m.role==='user'?i:-1).filter(i=>i>=0).pop();
     if(latestUser!==undefined){const style=state.assistantStyle||'Profesional';const tone=style==='Cercano'?'Usá un tono cálido, natural y amigable.':style==='Directo'?'Respondé de forma breve, clara y directa.':'Usá un tono profesional, preciso y ordenado.';msgs[latestUser].content+=`\n\n[Preferencia de estilo: ${tone} Respondé en español argentino.]`;}
     const maxTokens=state.responseBudget==='concise'?768:state.responseBudget==='detailed'?4096:2048;
@@ -732,7 +769,7 @@
     try{await askAI();}
     finally{busy=false;document.body.classList.remove('thinking');if(lab)lab.textContent='SISTEMA EN ESPERA';restoreReadyStatus();}
   }
-  async function sendMessage(text,options={}){const value=String(text||'').trim().slice(0,CORE.MAX_INPUT||2000);if(!value||busy)return;const box=$('messageInput');if(box){box.value='';box.style.height='auto';}addMessage('user',value);if(!options.agentMode&&normalize(value)==='hola jarvis'||!options.agentMode&&normalize(value)==='hey jarvis'){addMessage('assistant','Te escucho. ¿Qué necesitás?');if(state.voice)speak('Te escucho. ¿Qué necesitás?');return;}if(/pantalla|pantallazo|lo que estoy viendo/.test(normalize(value))&&/(mira|mirar|ve|ves|ver|lee|leer|analiza|analizar|describe|describi|que hay|que aparece|que muestra|ayuda)/.test(normalize(value))){requestScreenAnalysis(value,false);return;}const before=state.messages.length;if(!options.agentMode&&window.JarvisAgent&&window.JarvisAgent.preCommand(value)){return;}if(!options.agentMode&&parseLocal(value)){if(state.voice&&state.messages.length>before)speak(state.messages[state.messages.length-1].text);return;}if(!options.agentMode&&window.JarvisAgent&&window.JarvisAgent.handleCommand(value)){if(state.voice&&state.messages.length>before)speak(state.messages[state.messages.length-1].text);return;}if(!state.aiEnabled && !(window.JarvisNative&&typeof window.JarvisNative.askGroq==='function')){const msg='La conexión inteligente todavía no está configurada. Revisá la configuración inicial de Groq.';addMessage('assistant',msg);if(state.voice)speak(msg);return;}busy=true;document.body.classList.add('thinking');document.body.classList.remove('listening');const lab=$('listenLabel');if(lab)lab.textContent=options.agentMode?'EL AGENTE ESTÁ PLANIFICANDO':'JARVIS ESTÁ PENSANDO';const readout=$('orbReadout');if(readout)readout.textContent=options.agentMode?'PREPARANDO PLAN':'PROCESANDO SOLICITUD';const status=$('statusPill');status.textContent='◌ PROCESANDO';try{await askAI(null,options.agentMode?'agent':'chat');}finally{busy=false;document.body.classList.remove('thinking');if(lab)lab.textContent='SISTEMA EN ESPERA';restoreReadyStatus();}}
+  async function sendMessage(text,options={}){const value=String(text||'').trim().slice(0,CORE.MAX_INPUT||2000);if(!value||busy)return;const box=$('messageInput');if(box){box.value='';box.style.height='auto';}addMessage('user',value);rememberAutomatically(value);if(!options.agentMode&&normalize(value)==='hola jarvis'||!options.agentMode&&normalize(value)==='hey jarvis'){addMessage('assistant','Te escucho. ¿Qué necesitás?');if(state.voice)speak('Te escucho. ¿Qué necesitás?');return;}if(/pantalla|pantallazo|lo que estoy viendo/.test(normalize(value))&&/(mira|mirar|ve|ves|ver|lee|leer|analiza|analizar|describe|describi|que hay|que aparece|que muestra|ayuda)/.test(normalize(value))){requestScreenAnalysis(value,false);return;}const before=state.messages.length;if(!options.agentMode&&window.JarvisAgent&&window.JarvisAgent.preCommand(value)){return;}if(!options.agentMode&&parseLocal(value)){if(state.voice&&state.messages.length>before)speak(state.messages[state.messages.length-1].text);return;}if(!options.agentMode&&window.JarvisAgent&&window.JarvisAgent.handleCommand(value)){if(state.voice&&state.messages.length>before)speak(state.messages[state.messages.length-1].text);return;}if(!state.aiEnabled && !(window.JarvisNative&&typeof window.JarvisNative.askGroq==='function')){const msg='La conexión inteligente todavía no está configurada. Revisá la configuración inicial de Groq.';addMessage('assistant',msg);if(state.voice)speak(msg);return;}busy=true;document.body.classList.add('thinking');document.body.classList.remove('listening');const lab=$('listenLabel');if(lab)lab.textContent=options.agentMode?'EL AGENTE ESTÁ PLANIFICANDO':'JARVIS ESTÁ PENSANDO';const readout=$('orbReadout');if(readout)readout.textContent=options.agentMode?'PREPARANDO PLAN':'PROCESANDO SOLICITUD';const status=$('statusPill');status.textContent='◌ PROCESANDO';try{await askAI(null,options.agentMode?'agent':'chat');}finally{busy=false;document.body.classList.remove('thinking');if(lab)lab.textContent='SISTEMA EN ESPERA';restoreReadyStatus();}}
   let voiceList=[], speechUnsupportedNotified=false;
   function chooseVoice(){voiceList=window.speechSynthesis?.getVoices?.()||[];return voiceList.find(v=>/^es-AR/i.test(v.lang))||voiceList.find(v=>/^es/i.test(v.lang))||null;}
   function setSpeakingUI(active){document.body.classList.toggle('speaking',!!active);const lab=$('listenLabel'),status=$('statusPill');if(active){if(lab)lab.textContent='JARVIS ESTÁ RESPONDIENDO';if(status)status.textContent='◖ RESPONDIENDO';}else{if(lab)lab.textContent='SISTEMA EN ESPERA';restoreReadyStatus();}}
@@ -845,7 +882,6 @@
   $('dashOpenSettings')?.addEventListener('click',()=>openNativeSettings('app'));
   $('dashNotificationSettings')?.addEventListener('click',()=>openNativeSettings('notification'));
   $('clearDataBtn')?.addEventListener('click',()=>{if(!confirm('¿Restablecer JARVIS? Se borrarán el chat, los recuerdos, las tareas, los temporizadores y las preferencias locales. La clave Groq se conservará.'))return;resetLocalDataAndSetup();});
-  $('memoryForm').addEventListener('submit',e=>{e.preventDefault();const v=$('memoryInput').value.trim();if(!v)return;if(addMemory(v)){$('memoryInput').value='';showToast('Recuerdo guardado y categorizado en este dispositivo.');}else showToast('No pude guardar el recuerdo en el almacenamiento seguro.');});
   $('memorySearch').addEventListener('input',e=>renderMemory(e.target.value));
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.view)));
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.go)));
@@ -997,8 +1033,6 @@
   });
   $('toggleAI').addEventListener('click',()=>{state.aiEnabled=!state.aiEnabled;persist();$('toggleAI').textContent=state.aiEnabled?'Desactivar IA web':'Activar IA web';$('cloudAiStatus').textContent=state.aiEnabled?'IA web habilitada':'IA web desactivada';showToast(state.aiEnabled?'La app web intentará usar el servidor configurado.':'La app volvió al modo local.');});
   $('toggleAI').textContent=state.aiEnabled?'Desactivar IA web':'Activar IA web';$('cloudAiStatus').textContent=state.aiEnabled?'IA web habilitada':'IA web desactivada';
-  $('toggleMemoryAI').addEventListener('click',()=>{state.shareMemoryWithAI=!state.shareMemoryWithAI;persist();$('toggleMemoryAI').textContent=state.shareMemoryWithAI?'Usar recuerdos como contexto':'No usar recuerdos';showToast(nativeGroqAI?(state.shareMemoryWithAI?'JARVIS enviará los recuerdos relevantes a Groq.':'JARVIS no enviará recuerdos a Groq.'):(state.shareMemoryWithAI?'Solo se enviarán recuerdos relevantes a la IA web.':'La memoria no se enviará a la IA web.'));});
-  $('toggleMemoryAI').textContent=state.shareMemoryWithAI?'Usar recuerdos como contexto':'No usar recuerdos';
 
   const webAccessInput=$('serverAccessCode');
   const webAccessStatus=$('serverAccessStatus');
@@ -1024,7 +1058,6 @@
     const wake=$('settingsWakeOnStart');if(wake)wake.checked=!!state.wakeOnStart;
     const large=$('settingsLargeText');if(large)large.checked=!!state.largeText;
     const reduce=$('settingsReduceMotion');if(reduce)reduce.checked=!!state.reduceMotion;
-    const share=$('toggleMemoryAI');if(share)share.textContent=state.shareMemoryWithAI?'USAR RECUERDOS COMO CONTEXTO · ACTIVADO':'COMPARTIR RECUERDOS CON GROQ · DESACTIVADO';
     const voice=$('toggleVoice');if(voice)voice.textContent=state.voice?'RESPUESTAS DE VOZ · ACTIVADAS':'RESPUESTAS DE VOZ · DESACTIVADAS';
     const voiceStatus=$('voiceSettingsStatus');if(voiceStatus){const hasNativeTts=!!(window.JarvisNative&&typeof window.JarvisNative.speakText==='function');const hasSpeechOutput=hasNativeTts||(!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function');voiceStatus.textContent=!hasSpeechOutput?'SALIDA TTS NO DISPONIBLE EN ESTE WEBVIEW':(hasNativeTts?'TEXTTOSPEECH NATIVO DISPONIBLE':(wakeEnabled?'ESCUCHA CONTINUA':(state.voice?'VOZ ACTIVADA':'VOZ DESACTIVADA')));}
   }
@@ -1066,14 +1099,13 @@
     $('setupNext').textContent=setupStep===3?'INICIAR JARVIS':'CONTINUAR';
     if(setupStep===3){
       const n=($('guestNameInput').value||state.guestName||'Huésped').trim();
-      $('setupSummary').innerHTML=`<b>Huésped:</b> ${escapeHTML(n)}<br><b>IA:</b> Groq · ${escapeHTML(state.groqModel||'openai/gpt-oss-120b')}<br><b>Estilo:</b> ${escapeHTML($('setupStyle').value)}<br><b>Voz:</b> ${$('setupVoice').checked?'Activada':'Desactivada'}<br><b>Memoria compartida:</b> ${$('setupMemory').checked?'Solo recuerdos relevantes':'Desactivada'}<br><b>Frase de activación:</b> ${escapeHTML(($('wakePhraseInput').value||'Jarvis').trim())}<br><b>Escucha automática:</b> ${$('wakeOnStart').checked?'Activada':'Desactivada'}<br><b>Interfaz:</b> Red neuronal holográfica`;
+      $('setupSummary').innerHTML=`<b>Huésped:</b> ${escapeHTML(n)}<br><b>IA:</b> Groq · ${escapeHTML(state.groqModel||'openai/gpt-oss-120b')}<br><b>Estilo:</b> ${escapeHTML($('setupStyle').value)}<br><b>Voz:</b> ${$('setupVoice').checked?'Activada':'Desactivada'}<br><b>Memoria:</b> Gestión automática local<br><b>Frase de activación:</b> ${escapeHTML(($('wakePhraseInput').value||'Jarvis').trim())}<br><b>Escucha automática:</b> ${$('wakeOnStart').checked?'Activada':'Desactivada'}<br><b>Interfaz:</b> Red neuronal holográfica`;
     }
   }
   function finishSetup(){
     state.guestName=($('guestNameInput').value||'Huésped').trim().slice(0,28)||'Huésped';
     state.assistantStyle=$('setupStyle').value||'Profesional';
     state.voice=!!$('setupVoice').checked;
-    state.shareMemoryWithAI=!!$('setupMemory').checked;
     state.voiceRate=Number($('setupVoiceRate').value)||1;
     state.wakePhrase=normalize($('wakePhraseInput').value||'jarvis')||'jarvis';
     state.wakeOnStart=!!$('wakeOnStart').checked;
@@ -1111,7 +1143,6 @@
   $('guestNameInput').value=rememberedName==='Huésped'?'':rememberedName;
   $('helloTitle').textContent=`Hola, ${rememberedName}.`;
   $('setupVoice').checked=state.voice!==false;
-  $('setupMemory').checked=!!state.shareMemoryWithAI;
   $('setupStyle').value=state.assistantStyle||'Profesional';
   $('setupVoiceRate').value=String(state.voiceRate||1);
   $('wakePhraseInput').value=state.wakePhrase||'Jarvis';

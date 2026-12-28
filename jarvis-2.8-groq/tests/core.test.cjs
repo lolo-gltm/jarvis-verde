@@ -10,6 +10,25 @@ test('normaliza tildes y mayúsculas sin perder texto', () => {
 test('extrae un recuerdo conservando tildes del texto original', () => {
   assert.equal(C.parseMemorySaveCommand('Recordá que mañana voy al mecánico'), 'mañana voy al mecánico');
 });
+test('detecta preferencias duraderas sin pedir el comando recordar', () => {
+  assert.equal(C.extractAutomaticMemory('Prefiero interfaz verde y botones unificados'), 'Prefiero interfaz verde y botones unificados');
+  assert.equal(C.extractAutomaticMemory('De ahora en adelante respondé directo y sin relleno'), 'De ahora en adelante respondé directo y sin relleno');
+});
+test('detecta datos de proyecto y dispositivo estables', () => {
+  assert.equal(C.extractAutomaticMemory('Mi proyecto es JARVIS Verde'), 'Mi proyecto es JARVIS Verde');
+  assert.equal(C.extractAutomaticMemory('Mi auto es un BMW E36'), 'Mi auto es un BMW E36');
+});
+test('no guarda órdenes puntuales ni frases ambiguas', () => {
+  assert.equal(C.extractAutomaticMemory('Quiero que abras YouTube ahora'), null);
+  assert.equal(C.extractAutomaticMemory('Tengo un problema hoy'), null);
+  assert.equal(C.extractAutomaticMemory('¿Qué modelo me recomendás?'), null);
+});
+test('no almacena claves, contraseñas ni datos sensibles', () => {
+  assert.equal(C.isSensitiveMemory('Mi contraseña es abc123'), true);
+  assert.equal(C.extractAutomaticMemory('Prefiero guardar mi contraseña y usarla después'), null);
+  assert.equal(C.extractAutomaticMemory('Mi diagnóstico médico es confidencial'), null);
+  assert.equal(C.extractAutomaticMemory('Mi correo es lolo@example.com y prefiero usarlo'), null);
+});
 test('guarda y actualiza recuerdos duplicados', () => {
   const a = C.upsertMemory([], 'Me gusta BMW', () => 'id-1', '2026-12-06T10:00:00.000Z');
   const b = C.upsertMemory(a.items, 'Me gusta BMW', () => 'id-2', '2026-12-06T11:00:00.000Z');
