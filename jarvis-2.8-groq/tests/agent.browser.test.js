@@ -30,7 +30,7 @@ srv.listen(0, async () => {
 
   await say('recordame en 10 minutos sacar la pizza');
   ok(await pg.evaluate(() => window.__native.some(c => c.tool === 'remind' && c.args.text === 'sacar la pizza')), 'recordatorio llega al puente nativo');
-  ok((await last()).includes('Listo, te aviso'), 'confirma el recordatorio');
+  ok((await last()).includes('Recordatorio guardado para') && (await last()).includes('no puedo garantizar la hora exacta'), 'no promete hora exacta si Android no la verificó');
   await say('mis recordatorios'); ok((await last()).includes('sacar la pizza'), 'lista recordatorios');
   await say('cancelá el recordatorio 1'); ok(await pg.evaluate(() => window.__native.some(c => c.cancel === 'r1')), 'cancela recordatorio');
 
