@@ -109,7 +109,6 @@ with sync_playwright() as p:
   if 'show' not in (page.locator('#sheet').get_attribute('class') or ''): open_menu()
   page.locator('#messageInput').fill(text); page.locator('#textCommandForm button[type=submit]').click(); page.wait_for_timeout(50)
  cmd('mi auto es un BMW E36'); assert page.locator('#memoryList .memory-row').count()==2
- page.locator('#view-memory .back-btn').click()
  cmd('olvidá el recuerdo de BMW E36'); assert page.locator('#memoryList .memory-row').count()==1; assert 'BMW E36' not in page.locator('#memoryList').inner_text()
  cmd('qué recordás sobre interfaz verde'); assert 'interfaz verde' in page.locator('#chatLog').inner_text()
  cmd('agregá tarea revisar aceite'); assert 'revisar aceite' in page.locator('#chatLog').inner_text()

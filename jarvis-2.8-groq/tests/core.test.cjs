@@ -112,6 +112,24 @@ test('construye payload sin errores ni mensajes fuera de los últimos 12', () =>
   assert.match(payload.messages.at(-1).content, /español argentino/);
 });
 
+test('adjunta recuerdos pertinentes automáticamente y filtra datos sensibles', () => {
+  const payload = C.buildGroqPayload(
+    [{role:'user', text:'Quiero seguir con JARVIS'}],
+    {memories:[
+      {text:'Mi proyecto es JARVIS Verde', category:'Proyectos'},
+      {text:'Mi contraseña es abc123', category:'General'}
+    ]}
+  );
+  assert.ok(payload.memory.includes('Mi proyecto es JARVIS Verde'));
+  assert.equal(payload.memory.includes('Mi contraseña es abc123'), false);
+});
+test('permite desactivar el contexto de memoria explícitamente en el payload', () => {
+  const payload = C.buildGroqPayload(
+    [{role:'user', text:'JARVIS'}],
+    {memories:[{text:'Mi proyecto es JARVIS Verde'}], shareMemory:false}
+  );
+  assert.deepEqual(payload.memory, []);
+});
 test('genera una transcripción de chat con nombres', () => {
   const txt=C.transcript([{role:'user',text:'Hola',at:'2026-12-06T10:00:00Z'}],{name:'Lolo',assistantName:'JARVIS',exportedAt:'2026-12-06T10:00:00Z'});
   assert.match(txt,/Lolo:|Lolo/); assert.match(txt,/Hola/);

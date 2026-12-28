@@ -667,7 +667,7 @@ body:has(#view-chat.active) .topbar{display:none}
     </div>
     <div class="panel settings-panel">
       <div class="sheet-title"><span>PRIVACIDAD Y MEMORIA AUTOMÁTICA</span></div>
-      <p class="small-note" id="memoryAiNote">JARVIS guarda preferencias y datos duraderos de forma cifrada en este teléfono. En cada consulta solo adjunta a Groq los recuerdos pertinentes; contraseñas, claves y datos sensibles se excluyen automáticamente. No se realiza una llamada adicional para crear recuerdos.</p>
+      <p class="small-note" id="memoryAiNote">JARVIS guarda preferencias y datos duraderos en el almacenamiento cifrado de este teléfono. En cada consulta añade solo recuerdos pertinentes a la petición habitual a Groq. La detección evita guardar credenciales y varios datos sensibles reconocibles, pero no es un filtro perfecto: no escribas contraseñas ni secretos en el chat. No se realiza una llamada adicional para crear recuerdos.</p>
       <div id="cloudAISetting" hidden><p id="cloudAiStatus" class="small-note">IA web desactivada.</p><button class="pill" id="toggleAI" type="button">Activar IA web</button></div>
       <div id="webAccessPanel" hidden><label class="setup-label" for="serverAccessCode">CÓDIGO PRIVADO DE SERVIDOR</label><input class="field" id="serverAccessCode" type="password" maxlength="256"><p class="small-note" id="serverAccessStatus"></p><button class="pill" id="saveServerAccessCode" type="button">Guardar para esta sesión</button><button class="pill" id="clearServerAccessCode" type="button">Borrar código</button></div>
       <p class="small-note" id="testAiPanel"></p>
