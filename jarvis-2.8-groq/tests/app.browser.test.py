@@ -3,6 +3,8 @@ import base64
 from pathlib import Path
 import re, json, sys, time
 ROOT=Path(__file__).resolve().parents[1] / 'app' / 'src' / 'main' / 'assets' / 'public'
+ARTIFACTS=Path(__file__).resolve().parent / 'artifacts'
+ARTIFACTS.mkdir(parents=True, exist_ok=True)
 html=(ROOT/'index.html').read_text()
 html=re.sub(r'<meta http-equiv=["\']Content-Security-Policy["\'][^>]*>', '', html, flags=re.I)
 bridge=r'''<script>
@@ -67,7 +69,7 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path='/mnt/data/JARVIS_VERDE_2_6_ASTRA_RED_PREVIEW.png',full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_2_BROWSER_PREVIEW.png'),full_page=True)
  # Direct launcher app shortcuts open the intended confirmed destinations.
  for selector, expected in [('.hit-whatsapp','https://web.whatsapp.com/'),('.hit-gmail','https://mail.google.com/'),('.hit-maps','https://www.google.com/maps/'),('.hit-instagram','https://www.instagram.com/'),('.hit-facebook','https://www.facebook.com/'),('.hit-chrome','https://www.google.com/'),('.hit-youtube','https://www.youtube.com/'),('#replicaSearch','https://www.google.com/')]:
   page.locator(selector).click(); assert page.locator('#pendingAction a').get_attribute('href').startswith(expected); page.locator('#pendingAction button').click()
