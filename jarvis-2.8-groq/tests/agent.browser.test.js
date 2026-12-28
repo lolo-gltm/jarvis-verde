@@ -52,7 +52,7 @@ srv.listen(0, async () => {
   await pg.evaluate(() => { const p = window.__pendingNative.shift(); window.__native.push(p.action); window.onJarvisNativeActionResult(p.id, JSON.stringify({ ok: true, verified: false, detail: 'hecho navigate' })); });
   await pg.waitForTimeout(400);
   ok(await pg.evaluate(() => window.__native.map(c => c.tool).join() === 'flashlight,navigate'), 'ejecuta los pasos en orden después de cada aprobación');
-  ok((await last()).includes('Plan terminado') && (await last()).includes('◐'), 'informa resultado y marca lo no verificable');
+  ok((await last()).includes('Plan ejecutado, pero hay acciones cuyo resultado no pude comprobar.') && (await last()).includes('UNKNOWN ·'), 'informa UNKNOWN cuando no puede verificar una acción');
   ok(await pg.evaluate(() => window.JarvisHost.state().actionLog.length >= 2), 'guarda historial de acciones');
 
   // cancelar autorización nativa
