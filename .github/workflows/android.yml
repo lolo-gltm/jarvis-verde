@@ -85,20 +85,15 @@ jobs:
         shell: bash
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.JARVIS_DEBUG_KEYSTORE_BASE64 }}
-          DEBUG_STORE_PASSWORD: ${{ secrets.JARVIS_DEBUG_STORE_PASSWORD }}
-          DEBUG_KEY_ALIAS: ${{ secrets.JARVIS_DEBUG_KEY_ALIAS }}
-          DEBUG_KEY_PASSWORD: ${{ secrets.JARVIS_DEBUG_KEY_PASSWORD }}
           RELEASE_KEYSTORE_B64: ${{ secrets.JARVIS_RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.JARVIS_RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.JARVIS_RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.JARVIS_RELEASE_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.JARVIS_SIGNING_STORE_PASSWORD }}
         run: |
           debug_ready=true
           release_ready=true
-          for value in "$DEBUG_KEYSTORE_B64" "$DEBUG_STORE_PASSWORD" "$DEBUG_KEY_ALIAS" "$DEBUG_KEY_PASSWORD"; do
+          for value in "$DEBUG_KEYSTORE_B64" "$SIGNING_STORE_PASSWORD"; do
             if [[ -z "$value" ]]; then debug_ready=false; fi
           done
-          for value in "$RELEASE_KEYSTORE_B64" "$RELEASE_STORE_PASSWORD" "$RELEASE_KEY_ALIAS" "$RELEASE_KEY_PASSWORD"; do
+          for value in "$RELEASE_KEYSTORE_B64" "$SIGNING_STORE_PASSWORD"; do
             if [[ -z "$value" ]]; then release_ready=false; fi
           done
           echo "debug_ready=$debug_ready" >> "$GITHUB_OUTPUT"
@@ -109,14 +104,15 @@ jobs:
         working-directory: jarvis-2.8-groq
         env:
           JARVIS_DEBUG_KEYSTORE_BASE64: ${{ secrets.JARVIS_DEBUG_KEYSTORE_BASE64 }}
-          JARVIS_DEBUG_STORE_PASSWORD: ${{ secrets.JARVIS_DEBUG_STORE_PASSWORD }}
-          JARVIS_DEBUG_KEY_ALIAS: ${{ secrets.JARVIS_DEBUG_KEY_ALIAS }}
-          JARVIS_DEBUG_KEY_PASSWORD: ${{ secrets.JARVIS_DEBUG_KEY_PASSWORD }}
+          JARVIS_SIGNING_STORE_PASSWORD: ${{ secrets.JARVIS_SIGNING_STORE_PASSWORD }}
         run: |
           set -euo pipefail
           printf '%s' "$JARVIS_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jarvis-debug.jks"
           chmod 600 "$RUNNER_TEMP/jarvis-debug.jks"
           export JARVIS_DEBUG_STORE_FILE="$RUNNER_TEMP/jarvis-debug.jks"
+          export JARVIS_DEBUG_STORE_PASSWORD="$JARVIS_SIGNING_STORE_PASSWORD"
+          export JARVIS_DEBUG_KEY_ALIAS="jarvis-debug"
+          export JARVIS_DEBUG_KEY_PASSWORD="$JARVIS_SIGNING_STORE_PASSWORD"
           gradle --no-daemon :app:assembleDebug
           APK="app/build/outputs/apk/debug/app-debug.apk"
           sha256sum "$APK" > "$APK.sha256"
@@ -140,14 +136,15 @@ jobs:
         working-directory: jarvis-2.8-groq
         env:
           JARVIS_RELEASE_KEYSTORE_BASE64: ${{ secrets.JARVIS_RELEASE_KEYSTORE_BASE64 }}
-          JARVIS_RELEASE_STORE_PASSWORD: ${{ secrets.JARVIS_RELEASE_STORE_PASSWORD }}
-          JARVIS_RELEASE_KEY_ALIAS: ${{ secrets.JARVIS_RELEASE_KEY_ALIAS }}
-          JARVIS_RELEASE_KEY_PASSWORD: ${{ secrets.JARVIS_RELEASE_KEY_PASSWORD }}
+          JARVIS_SIGNING_STORE_PASSWORD: ${{ secrets.JARVIS_SIGNING_STORE_PASSWORD }}
         run: |
           set -euo pipefail
           printf '%s' "$JARVIS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jarvis-release.jks"
           chmod 600 "$RUNNER_TEMP/jarvis-release.jks"
           export JARVIS_RELEASE_STORE_FILE="$RUNNER_TEMP/jarvis-release.jks"
+          export JARVIS_RELEASE_STORE_PASSWORD="$JARVIS_SIGNING_STORE_PASSWORD"
+          export JARVIS_RELEASE_KEY_ALIAS="jarvis-release"
+          export JARVIS_RELEASE_KEY_PASSWORD="$JARVIS_SIGNING_STORE_PASSWORD"
           gradle --no-daemon :app:assembleRelease
           APK="app/build/outputs/apk/release/app-release.apk"
           sha256sum "$APK" > "$APK.sha256"
@@ -173,12 +170,12 @@ jobs:
           {
             echo "## APK signing status"
             if [[ "${{ steps.signing.outputs.debug_ready }}" != "true" ]]; then
-              echo "- Debug APK: not built; configure all four JARVIS_DEBUG_* signing secrets."
+              echo "- Debug APK: not built; configure JARVIS_DEBUG_KEYSTORE_BASE64 and JARVIS_SIGNING_STORE_PASSWORD."
             else
               echo "- Debug APK: signed and uploaded."
             fi
             if [[ "${{ steps.signing.outputs.release_ready }}" != "true" ]]; then
-              echo "- Release APK: not built; configure all four JARVIS_RELEASE_* signing secrets."
+              echo "- Release APK: not built; configure JARVIS_RELEASE_KEYSTORE_BASE64 and JARVIS_SIGNING_STORE_PASSWORD."
             else
               echo "- Release APK: signed and uploaded."
             fi

@@ -40,6 +40,7 @@ android {
         if (debugSigningReady) {
             create("persistentDebug") {
                 storeFile = file(debugStoreFile!!)
+                storeType = "JKS"
                 storePassword = debugStorePassword
                 keyAlias = debugKeyAlias
                 keyPassword = debugKeyPassword
@@ -48,6 +49,7 @@ android {
         if (releaseSigningReady) {
             create("persistentRelease") {
                 storeFile = file(releaseStoreFile!!)
+                storeType = "JKS"
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
