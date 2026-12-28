@@ -45,6 +45,7 @@
       for(var k=0;k<bubble.childNodes.length;k++){
         if(bubble.childNodes[k].nodeType===3)text+=bubble.childNodes[k].textContent;
       }
+      if(!row.classList.contains('user')&&!result.length&&/^Soy JARVIS\. Estoy listo para ayudarte/i.test(text.trim()))continue;
       result.push({me:row.classList.contains('user'),error:row.classList.contains('error'),text:text.trim()});
     }
     return result.slice(-18);

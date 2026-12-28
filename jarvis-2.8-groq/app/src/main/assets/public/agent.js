@@ -235,7 +235,7 @@
       else say('No hay una acción local pendiente de aprobación.');
       return true;
     }
-    if (/^(?:rechazar|rechaza|cancelar accion|cancelar acción|rechazar el paso|cancelar el paso)$/.test(n)) {
+    if (/^(?:rechazar|rechaza|rechazar accion|rechaza accion|cancelar accion|cancela accion|rechazar el paso|rechaza el paso|cancelar el paso|cancela el paso)$/.test(n)) {
       if (window.JarvisAgentApproval && window.JarvisAgentApproval(false)) say('Rechacé este paso. No lo voy a ejecutar.');
       else say('No hay una acción local pendiente para rechazar.');
       return true;
