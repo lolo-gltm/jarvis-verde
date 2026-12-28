@@ -31,7 +31,10 @@
     } },
     media: { risk: 'low', label: 'Multimedia', native: true, validate(a) {
       const c = clean(a.command, 12).toLowerCase();
-      return MEDIA.includes(c) ? good({ command: c }) : fail('Comando multimedia inválido.');
+      const provider = clean(a.provider, 24).toLowerCase();
+      if (provider && provider !== 'youtube_music') return fail('Proveedor multimedia no permitido.');
+      if (!MEDIA.includes(c)) return fail('Comando multimedia inválido.');
+      return good(provider ? { command: c, provider } : { command: c });
     } },
     navigate: { risk: 'medium', label: 'Navegar', native: true, validate(a) {
       const q = clean(a.query, 160);
