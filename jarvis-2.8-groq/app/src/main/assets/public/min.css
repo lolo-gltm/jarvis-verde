@@ -327,3 +327,34 @@ body.ui-min.min-home-on #agentApproval button.primary{
 body.ui-min.min-home-on #agentApproval button.pill{
   border:1px solid rgba(255,255,255,.2)!important;background:rgba(7,18,12,.75)!important;color:#e8f5ec!important
 }
+
+/* 2.9.5 — interfaz de referencia en verde */
+body.ui-min.min-home-on .m-head{flex-direction:row;justify-content:space-between;align-items:center;padding:4px 0 0}
+body.ui-min.min-home-on .m-title{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:25px;letter-spacing:0;text-shadow:none}
+body.ui-min.min-home-on .m-icon{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#9fbfae}
+body.ui-min.min-home-on .m-icon svg,body.ui-min.min-home-on .m-write svg,body.ui-min.min-home-on .m-plus svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body.ui-min.min-home-on .m-state{font-family:ui-monospace,"Roboto Mono",Menlo,monospace;font-weight:400;font-size:12px;letter-spacing:.04em}
+body.ui-min.min-home-on .m-greet{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+body.ui-min.min-home-on .m-empty{justify-content:flex-end;padding-bottom:22px}
+body.ui-min.min-home-on #minOrb{width:min(68vw,300px)}
+body.ui-min.min-home-on #minHome.has-chat #minOrb{width:min(27vw,110px)}
+body.ui-min.min-home-on .m-orbwrap{margin-top:clamp(8px,7vh,64px)}
+body.ui-min.min-home-on #minHome.has-chat .m-orbwrap{margin-top:8px}
+body.ui-min.min-home-on .m-card{flex:0 0 auto;align-self:flex-start;width:88%;padding:14px 16px;border:1px solid rgba(0,245,155,.16);border-radius:18px;background:#0b1c14}
+body.ui-min.min-home-on .m-card-h{font:11px ui-monospace,"Roboto Mono",monospace;letter-spacing:.08em;color:#73a989}
+body.ui-min.min-home-on .m-temp{font:400 40px Georgia,serif;margin:6px 0 8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}
+body.ui-min.min-home-on .m-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:#a9c7b7}
+body.ui-min.min-home-on .m-row b{color:#effff6}
+body.ui-min.min-home-on .m-chips{display:flex;flex:0 0 auto;gap:8px;overflow-x:auto;padding:4px 0}
+body.ui-min.min-home-on .m-chip{flex:0 0 auto;min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid rgba(0,245,155,.28);background:transparent;color:#d5f5e5;font-size:12px}
+body.ui-min.min-home-on .m-actions{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 0 4px}
+body.ui-min.min-home-on .m-write{justify-self:start;display:flex;align-items:center;gap:8px;min-height:44px;background:none;border:0;color:#9fbfae;font-size:13px}
+body.ui-min.min-home-on .m-plus{justify-self:end;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:#0d1b14;color:#cfeedd}
+body.ui-min.min-home-on .m-form,body.ui-min.min-home-on #mKeyForm{display:flex;gap:8px;margin:0 0 6px}
+body.ui-min.min-home-on .m-form[hidden],body.ui-min.min-home-on .m-panel[hidden]{display:none}
+body.ui-min.min-home-on .m-form input,body.ui-min.min-home-on #mKey{flex:1;min-width:0;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(0,245,155,.28);background:#0a1811;color:#effff6;font-size:14px}
+body.ui-min.min-home-on .m-form button,body.ui-min.min-home-on #mKeyForm button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#00d98a;color:#04160e;font-weight:700}
+body.ui-min.min-home-on .m-panel{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;margin:0 0 8px;padding:10px;border-radius:18px;border:1px solid rgba(0,245,155,.22);background:#0a1811}
+body.ui-min.min-home-on .m-panel>button{min-height:44px;text-align:left;padding:0 14px;border-radius:12px;border:0;background:rgba(0,245,155,.07);color:#effff6;font-size:13px}
+body.ui-min.min-home-on #minHome .m-actions{display:grid;gap:8px}
+body.ui-min.min-home-on #minHome .m-plus{left:0}

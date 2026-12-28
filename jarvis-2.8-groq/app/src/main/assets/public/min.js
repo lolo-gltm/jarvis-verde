@@ -1,8 +1,12 @@
-/* JARVIS Verde 2.9.4 — una sola interfaz principal, controlada por voz. */
+/* JARVIS Verde 2.9.5 — una sola interfaz principal, controlada por voz. */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
   var root=null, canvas=null, ctx=null, points=[], angle=0, energy=0, reduced=false, lastSignature='';
+  var showHome=false, conversing=false, askedConversation=false;
+  var WEATHER=/^Clima en (.+?): (-?\d+) grados ahora, máxima (-?\d+), mínima (-?\d+), probabilidad de lluvia (\d+) por ciento\.$/;
+  var ICON={hist:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',keys:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h1M11 10h1M15 10h1M8 14h8"/>'};
+  function icon(n){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[n]+'</svg>';}
   function userName(){
     var h=$('helloTitle'), m=h&&/Hola,\s*(.+?)\.?$/.exec(h.textContent||'');
     var name=m&&m[1];
@@ -21,12 +25,14 @@
     root.id='minHome';
     root.setAttribute('aria-label','Interfaz principal de JARVIS');
     root.innerHTML=
-      '<header class="m-head"><div class="m-title">JARVIS</div><div class="m-subtitle">ASISTENTE PERSONAL</div></header>'+
-      '<section class="m-orbwrap" aria-label="Estado del asistente"><canvas id="minOrb" width="480" height="480" aria-hidden="true"></canvas><div class="m-state" id="mState" role="status" aria-live="polite">Listo para escucharte.</div></section>'+
-      '<section class="m-empty" id="mEmpty"><div class="m-greet" id="mGreet"></div><p class="m-hint">Tu asistente. Una sola pantalla. Todo por voz.</p></section>'+
-      '<section class="m-chat" id="mChat" aria-label="Conversación"><div class="m-log" id="mLog" aria-live="polite"></div></section>'+
+      '<header class="m-head"><button class="m-icon" id="mHist" type="button" aria-label="Inicio o conversación">'+icon('hist')+'</button><div class="m-title">Jarvis</div><button class="m-icon" id="mSet" type="button" aria-label="Ajustes">'+icon('gear')+'</button></header>'+
+      '<section class="m-orbwrap" aria-label="Estado del asistente"><canvas id="minOrb" width="480" height="480" aria-hidden="true"></canvas><div class="m-state" id="mState" role="status" aria-live="polite"></div></section>'+
+      '<section class="m-empty" id="mEmpty"><div class="m-greet" id="mGreet"></div><p class="m-hint">Preguntame lo que quieras</p></section>'+
+      '<section class="m-chat" id="mChat" aria-label="Conversación"><div class="m-log" id="mLog" aria-live="polite"></div><div class="m-chips" id="mChips"></div></section>'+
       '<section class="m-pending" id="mPending" hidden aria-live="polite"></section>'+
-      '<footer class="m-actions"><button class="m-mic" id="mMic" type="button" aria-label="Hablar con JARVIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg><span>HABLAR CON JARVIS</span></button><p class="m-privacy">El micrófono se activa cuando lo tocás.</p></footer>';
+      '<section class="m-panel" id="mPanel" hidden></section>'+
+      '<form class="m-form" id="mForm" hidden><input id="mInput" type="text" maxlength="2000" autocomplete="off" placeholder="Escribile a Jarvis" aria-label="Mensaje"><button type="submit">Enviar</button></form>'+
+      '<footer class="m-actions"><button class="m-write" id="mWrite" type="button">'+icon('keys')+'<span>Escribir</span></button><button class="m-mic" id="mMic" type="button" aria-label="Hablar con JARVIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg></button><button class="m-plus" id="mPlus" type="button" aria-label="Agregar">'+icon('plus')+'</button></footer>';
     document.body.appendChild(root);
     canvas=$('minOrb');
     ctx=canvas&&canvas.getContext?canvas.getContext('2d'):null;
@@ -55,18 +61,22 @@
     var all=readMessages();
     var signature=all.map(function(m){return (m.me?'u':'a')+(m.error?'!':'')+m.text;}).join('\u0001')+'|'+userName();
     $('mGreet').textContent=greeting();
-    root.classList.toggle('has-chat',all.length>0);
+    root.classList.toggle('has-chat',all.length>0&&!showHome);
     if(signature===lastSignature)return;
     lastSignature=signature;
     var html='';
     for(var i=0;i<all.length;i++){
       var item=all[i];
       html+='<div class="m-who'+(item.me?' me':'')+'">'+(item.me?escapeText(userName()||'Tú'):'JARVIS')+'</div>';
-      html+='<div class="m-b '+(item.me?'me':'ai')+(item.error?' err':'')+'">'+escapeText(item.text)+'</div>';
+      var w=!item.me&&WEATHER.exec(item.text);
+      if(w)html+='<div class="m-card"><div class="m-card-h">CLIMA · '+escapeText(w[1].toUpperCase())+' HOY</div><div class="m-temp">'+w[2]+'°C</div><div class="m-row"><span>Máxima / mínima</span><b>'+w[3]+'° / '+w[4]+'°</b></div><div class="m-row"><span>Lluvia</span><b>'+w[5]+'%</b></div></div>';
+      else html+='<div class="m-b '+(item.me?'me':'ai')+(item.error?' err':'')+'">'+escapeText(item.text)+'</div>';
     }
     var last=all[all.length-1];
     if(last&&last.error)html+='<button class="m-retry" id="mRetry" type="button">Reintentar respuesta</button>';
     $('mLog').innerHTML=html;
+    var chips=last&&!last.me&&!last.error?(WEATHER.test(last.text)?['Clima en otra ciudad','¿Qué hora es?']:['Contame más','Resumilo en pocas palabras','Otra idea']):[];
+    $('mChips').innerHTML=chips.map(function(c){return '<button type="button" class="m-chip">'+escapeText(c)+'</button>';}).join('');
     $('mLog').scrollTop=$('mLog').scrollHeight;
     var retry=$('mRetry');
     if(retry)retry.addEventListener('click',function(){
@@ -77,10 +87,10 @@
   function stateText(){
     var classes=document.body.classList;
     if(classes.contains('listening'))return 'Escuchando…';
-    if(classes.contains('thinking'))return 'Procesando tu pedido…';
-    if(classes.contains('speaking'))return 'JARVIS está respondiendo…';
+    if(classes.contains('thinking'))return 'Jarvis está pensando…';
+    if(classes.contains('speaking'))return 'Jarvis está hablando';
     if(!navigator.onLine)return 'Sin conexión. Las funciones locales siguen disponibles.';
-    return 'Listo para escucharte.';
+    return conversing?'Conversación continua activa':'';
   }
   function updateState(){
     var state=$('mState');
@@ -163,8 +173,99 @@
       try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(_){}
       document.body.classList.remove('speaking');
     }
+    showHome=false;closePanel();
+    var bridge=window.JarvisNative;
+    if(conversing&&bridge&&typeof bridge.stopConversation==='function'){conversing=false;bridge.stopConversation();return;}
+    // Primer toque: ofrece conversación continua (Android pide confirmación).
+    if(!askedConversation&&bridge&&typeof bridge.startConversation==='function'){askedConversation=true;bridge.startConversation();return;}
     var mic=$('micBtn');
     if(mic)mic.click();
+  }
+  function host(){return window.JarvisHost;}
+  function say(text){
+    var h=host(); if(!h)return;
+    h.addMessage('assistant',text);
+    if(h.state().voice)h.speak(text);
+  }
+  function send(text){
+    var h=host(); if(!h||!text)return;
+    showHome=false; h.sendMessage(text); render();
+  }
+  function weather(text){
+    var plain=String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    if(!/^(jarvis,? )?[¿ ]*(como (esta|va) el |que |decime el |dame el )?(clima|temperatura|tiempo (hace|en))\b/.test(plain))return false;
+    var bridge=window.JarvisNative;
+    if(!bridge||typeof bridge.fetchWeather!=='function')return false;
+    var match=/\ben ([^?.!]+?)( hoy| ahora)?[?.! ]*$/i.exec(text), city=match&&match[1];
+    try{if(city)window.localStorage.setItem('jarvis-city',city);else city=window.localStorage.getItem('jarvis-city');}catch(_){}
+    if(!city){say('¿De qué ciudad? Decime, por ejemplo: clima en Mendoza.');return true;}
+    bridge.fetchWeather(city);
+    return true;
+  }
+  window.JarvisWeather=weather;
+  window.onJarvisNativeWeather=function(text){say(String(text));};
+  window.onJarvisNativeConversation=function(active){conversing=!!active;updateState();};
+  function closePanel(){var p=$('mPanel');if(p){p.hidden=true;p.textContent='';}}
+  function openPanel(kind,items){
+    var p=$('mPanel');
+    if(!p.hidden&&p.getAttribute('data-kind')===kind){closePanel();return;}
+    p.textContent='';p.setAttribute('data-kind',kind);
+    items.forEach(function(item){
+      var b=document.createElement('button');b.type='button';b.textContent=item[0];
+      b.addEventListener('click',function(){closePanel();item[1]();});
+      p.appendChild(b);
+    });
+    p.hidden=false;
+  }
+  function legacy(id){return function(){var el=$(id);if(el)el.click();};}
+  function askKey(){
+    var p=$('mPanel');
+    p.innerHTML='<form id="mKeyForm"><input id="mKey" type="password" autocomplete="off" placeholder="Clave de Groq" aria-label="Clave de Groq"><button type="submit">Guardar clave cifrada</button></form>';
+    p.setAttribute('data-kind','key');p.hidden=false;
+    $('mKeyForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var key=$('mKey').value.trim(), result='ERROR:No disponible';
+      try{if(key&&window.JarvisNative)result=window.JarvisNative.saveGroqApiKey(key);}catch(_){}
+      $('mKey').value='';closePanel();
+      if(host())host().showToast(result==='OK'?'Clave guardada':'No pude guardar la clave');
+    });
+  }
+  function settings(){
+    openPanel('set',[
+      [host()&&host().state().voice?'Silenciar respuestas':'Activar voz',legacy('toggleVoice')],
+      ['Cambiar clave de Groq',askKey],
+      ['Exportar respaldo',legacy('exportBackupBtn')],
+      ['Importar respaldo',legacy('importBackupBtn')],
+      ['Borrar conversación',legacy('clearChatData')]
+    ]);
+  }
+  function add(){
+    openPanel('add',[
+      ['Analizar la pantalla',function(){send('mirá mi pantalla');}],
+      ['Abrir un archivo',function(){send('abrí proyecto');}],
+      ['Cargar enciclopedia de autos',legacy('libPick')]
+    ]);
+  }
+  function bind(){
+    $('mSet').addEventListener('click',settings);
+    $('mPlus').addEventListener('click',add);
+    $('mHist').addEventListener('click',function(){closePanel();showHome=!showHome;render();});
+    $('mWrite').addEventListener('click',function(){
+      var form=$('mForm');form.hidden=!form.hidden;
+      if(!form.hidden)$('mInput').focus();
+    });
+    $('mForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var value=$('mInput').value.trim();
+      $('mInput').value='';$('mForm').hidden=true;
+      send(value);
+    });
+    $('mChips').addEventListener('click',function(e){
+      var chip=e.target.closest('.m-chip');
+      if(!chip)return;
+      if(chip.textContent==='Clima en otra ciudad'){$('mForm').hidden=false;$('mInput').value='clima en ';$('mInput').focus();return;}
+      send(chip.textContent);
+    });
   }
   function initOrb(){
     if(!canvas||!ctx)return;
@@ -222,6 +323,7 @@
     build();initOrb();
     var mic=$('mMic');
     if(mic)mic.addEventListener('click',tapMicrophone);
+    bind();
     var chat=$('chatLog');
     if(chat)new MutationObserver(render).observe(chat,{childList:true,subtree:true,characterData:true});
     var hello=$('helloTitle');

@@ -35,10 +35,10 @@ assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
 assert.match(manifest.name, /2\.9\.4/);
-assert.match(sw, /jarvis-shell-v34-2-9-4-groq/);
+assert.match(sw, /jarvis-shell-v35-2-9-5-groq/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
-assert.match(gradle, /versionCode = 34/);
-assert.match(gradle, /versionName = "2\.9\.4-groq"/);
+assert.match(gradle, /versionCode = 35/);
+assert.match(gradle, /versionName = "2\.9\.5-groq"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
@@ -79,14 +79,15 @@ for (const action of ['whatsapp','gmail','maps','instagram','facebook','browser'
 assert.ok(!home.includes('jarvis-aster-red-launcher'),'El fondo retirado no debe volver');
 assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
-assert.match(sw, /jarvis-shell-v34-2-9-4-groq/);
-assert.match(gradle, /versionCode = 34/);
-assert.match(gradle, /versionName = "2\.9\.4-groq"/);
+assert.match(sw, /jarvis-shell-v35-2-9-5-groq/);
+assert.match(gradle, /versionCode = 35/);
+assert.match(gradle, /versionName = "2\.9\.5-groq"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 assert.match(min, /una sola interfaz principal/i);
 assert.match(min, /min-home-on/);
-assert.doesNotMatch(min, /mMenu|mTabs|mPlus|mWrite|mHist|mSet|shortcut\(/, 'La interfaz principal no debe incluir menús, pestañas ni accesos directos.');
+for (const id of ['mHist','mSet','mWrite','mPlus','mMic']) assert.ok(min.includes(`id="${id}"`), `Falta ${id}`);
+assert.doesNotMatch(min, /mTabs/, 'No debe haber pestañas a otras pantallas.');
 assert.match(min, /m-pending/);
 assert.match(min, /Cambios propuestos para el proyecto/);
 assert.match(minCss, /#agentApproval/);

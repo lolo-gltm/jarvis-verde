@@ -67,9 +67,9 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_4_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_5_{name}.png'
   page.wait_for_timeout(80)
-  page.screenshot(path=str(ARTIFACTS/filename),full_page=True)
+  page.screenshot(path=str(ARTIFACTS/filename))
   captured_screens.append(filename)
  def go_view(name):
   page.evaluate("(value) => window.JarvisHost.goView(value)", name)
@@ -89,16 +89,20 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_4_BROWSER_PREVIEW.png'),full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_5_BROWSER_PREVIEW.png'),full_page=True)
  capture_screen('INICIO_PRINCIPAL')
- # La única interfaz visible debe ser la principal, sin menú, pestañas, accesos o escritura.
+ # Una sola pantalla: historial, ajustes, escribir, micrófono y agregar.
  assert page.locator('#minHome').is_visible()
- assert page.locator('#minHome button:visible').count()==1
- assert page.locator('#mMic').is_visible()
- assert page.locator('#minHome input').count()==0
- assert page.locator('#minHome form').count()==0
- assert page.locator('#mPlus,#mMenu,#mTabs,#mTabsG,#mWrite,#mHist,#mSet').count()==0
+ assert page.locator('#minHome button:visible').count()==5
+ assert page.locator('#minHome input:visible').count()==0
  assert not page.locator('.shell').is_visible()
+ page.locator('#mSet').click(); assert page.locator('#mPanel button').count()==5; capture_screen('AJUSTES')
+ page.locator('#mSet').click(); page.locator('#mPlus').click(); assert page.locator('#mPanel button').count()==3; capture_screen('AGREGAR')
+ page.locator('#mPlus').click(); page.locator('#mWrite').click(); assert page.locator('#mInput').is_visible(); capture_screen('ESCRIBIR'); page.locator('#mWrite').click()
+ page.evaluate("window.JarvisNative.fetchWeather=(c)=>setTimeout(()=>window.onJarvisNativeWeather('Clima en '+c+': 22 grados ahora, máxima 27, mínima 15, probabilidad de lluvia 10 por ciento.'),20);0")
+ page.evaluate("window.JarvisHost.sendMessage('clima en Mendoza')"); page.wait_for_timeout(150)
+ assert '22°C' in page.locator('#mLog .m-card').inner_text()
+ capture_screen('CLIMA')
  capture_screen('PANTALLA_UNICA')
  # La entrada por voz funciona desde el botón principal y refleja la transcripción.
  page.locator('#mMic').click()
@@ -112,7 +116,7 @@ with sync_playwright() as p:
  page.evaluate("window.JarvisHost.goView('tasks')")
  page.wait_for_timeout(50)
  assert page.locator('#minHome').is_visible()
- assert page.locator('#minHome button:visible').count()==1
+ assert page.locator('#mMic').is_visible()
  page.evaluate("window.JarvisHost.goView('chat')")
  # Las acciones externas se confirman desde la misma pantalla principal.
  page.evaluate("window.JarvisHost.sendMessage('abrí WhatsApp')")
@@ -499,7 +503,7 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Desbordamiento horizontal a {width}px'
  # Final diagnostics and inventory of views that really exist in this app.
  missing_views=['ENCICLOPEDIA (no existe vista independiente en esta app)','RECORDATORIOS (servicio integrado por comandos/agente, sin vista propia)','AUTOMATIZACIONES (integradas en rutinas/agente, sin vista propia)']
- inventory=['Evidencia visual JARVIS 2.9.4','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
+ inventory=['Evidencia visual JARVIS 2.9.5','Capturas tomadas desde Chromium móvil con puente Android simulado; no son capturas de un Motorola físico.','Vistas capturadas:']+['- '+name for name in captured_screens]+['Vistas/funciones sin pantalla independiente:']+['- '+name for name in missing_views]
  (ARTIFACTS/'CAPTURAS_Y_VISTAS.txt').write_text('\n'.join(inventory),encoding='utf-8')
  assert not errors, f'Errores de página: {errors}'
  assert not console, f'Errores de consola: {console}'

@@ -31,8 +31,8 @@ android {
         applicationId = "com.jarvisverde.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "2.9.4-groq"
+        versionCode = 35
+        versionName = "2.9.5-groq"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
