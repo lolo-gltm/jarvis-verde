@@ -95,5 +95,8 @@ assert.match(projects, /selector seguro de Android/);
 assert.match(projects, /aplicar cambios/);
 assert.match(projects, /H\.addMessage\('assistant', message\.slice/);
 assert.match(app, /routineMatch/);
+const taskParserPosition = app.indexOf('CORE.parseTask(raw)');
+const memoryDeletePosition = app.indexOf('const q=m[1].trim()');
+assert.ok(taskParserPosition >= 0 && memoryDeletePosition >= 0 && taskParserPosition < memoryDeletePosition, 'Los comandos específicos de tareas deben procesarse antes del borrado genérico de recuerdos.');
 console.log('✓ interfaz única: voz, agente, rutinas y proyectos conectados a la pantalla principal');
 console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y accesos conectados');
