@@ -29,11 +29,11 @@ assert.doesNotMatch(`${app}\n${core}\n${effects}`, /\beval\s*\(|new\s+Function\s
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.icons.length, 2);
-assert.match(manifest.name, /2\.9\.1/);
-assert.match(sw, /jarvis-shell-v31-2-9-1-unified-buttons/);
+assert.match(manifest.name, /2\\.9\\.2/);
+assert.match(sw, /jarvis-shell-v32-2-9-2-groq/);
 const gradle = fs.readFileSync(path.join(__dirname, '..', 'app', 'build.gradle.kts'), 'utf8');
-assert.match(gradle, /versionCode = 31/);
-assert.match(gradle, /versionName = "2\.9\.1-interfaz-unificada"/);
+assert.match(gradle, /versionCode = 32/);
+assert.match(gradle, /versionName = "2\\.9\\.2-groq"/);
 for (const id of ['view-agent','view-routines','view-driving','view-notifications','view-security','agentGoal','routineForm','drivingMicBtn','notificationList','securityStatusGrid','taskPriority','taskDueDate','taskFilters','taskSearch','dailyBriefingOutput','buildDailyBriefing','startFocusBtn','responseBudget','loadGroqModels','groqModelCatalog','groqCatalogStatus','assistantSettingsBtn']) {
   assert.ok(html.includes(`id=\"${id}\"`) || html.includes(`id='${id}'`), `Falta el módulo o control ${id}`);
 }
@@ -59,7 +59,7 @@ console.log('✓ comandos de abrir compatibles con normalización de tildes');
 console.log('\nPruebas estáticas aprobadas.');
 
 const unified = fs.readFileSync(path.join(root, 'min.css'), 'utf8');
-assert.match(unified, /JARVIS 2\.9\.1/);
+assert.match(unified, /JARVIS 2\\.9\\.2/);
 assert.match(unified, /body\.ui-min \.primary/);
 assert.match(unified, /body\.ui-min \.dock \.mic-button/);
 assert.match(unified, /rgba\(0,245,155/);
@@ -74,9 +74,9 @@ for (const action of ['whatsapp','gmail','maps','instagram','facebook','browser'
 assert.ok(!home.includes('jarvis-aster-red-launcher'),'El fondo retirado no debe volver');
 assert.match(effects, /coreAssistantBtn/);
 assert.match(effects, /core\.addEventListener\(["']click["']/);
-assert.match(sw, /jarvis-shell-v31-2-9-1-unified-buttons/);
-assert.match(gradle, /versionCode = 31/);
-assert.match(gradle, /versionName = "2\.9\.1-interfaz-unificada"/);
+assert.match(sw, /jarvis-shell-v32-2-9-2-groq/);
+assert.match(gradle, /versionCode = 32/);
+assert.match(gradle, /versionName = "2\\.9\\.2-groq"/);
 assert.match(app, /renderReplicaWidgets/);
 assert.match(app, /data-launcher-action/);
 console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y accesos conectados');
