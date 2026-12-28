@@ -331,6 +331,9 @@ with sync_playwright() as p:
  assert page.evaluate('window.__nativeCalls.ask')>=2
  assert page.evaluate('window.__lastAskPayload.model')=='openai/gpt-oss-120b'
  print('START NATIVE', flush=True)
+ # Native bridge tests use the internal legacy settings/views in test mode; production remains single-screen.
+ page.evaluate("window.__JARVIS_TEST_MODULES__=true;document.body.classList.remove('ui-min','min-home-on')")
+ page.wait_for_timeout(60)
  # Voice bridge callbacks, wake word, screen capture approval/cancel
  go_view('chat'); page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.startVoice')==1
  page.locator('#micBtn').evaluate('(el)=>el.click()'); assert page.evaluate('window.__nativeCalls.stopVoice')==1
