@@ -215,7 +215,11 @@ with sync_playwright() as p:
  page.locator('#taskSearch').fill('')
  page.locator('button[aria-label="Eliminar tarea 3"]').click(); assert page.locator('.task-item').count()==2
  page.locator('button[aria-label="Completar tarea 1"]').click(); assert '1 pendientes · 1 completadas' in page.locator('#taskCounter').inner_text()
- page.locator('#clearDoneBtn').click(); assert page.locator('.task-item').count()==1
+ page.evaluate("window.__tasksBeforeClear=window.JarvisHost.state().tasks.map(t=>({text:t.text,done:t.done}))")
+ page.locator('#clearDoneBtn').click()
+ cleanup_diag=page.evaluate("({before:window.__tasksBeforeClear,after:window.JarvisHost.state().tasks.map(t=>({text:t.text,done:t.done})),list:document.getElementById('taskList').innerText,count:document.querySelectorAll('.task-item').length,filter:document.querySelector('#taskFilters [data-task-filter=all]')?.className})")
+ print('TASK_CLEANUP_DIAGNOSTIC', cleanup_diag, flush=True)
+ assert page.locator('.task-item').count()==1
  page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0; page.locator('.toast-action').click(); assert page.locator('.task-item').count()==1; page.locator('button[aria-label="Eliminar tarea 1"]').click(); assert page.locator('.task-item').count()==0
  print('START TIMERS', flush=True)
  # timers
