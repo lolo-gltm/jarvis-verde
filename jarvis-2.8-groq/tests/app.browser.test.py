@@ -262,11 +262,12 @@ with sync_playwright() as p:
  for phrase, expected in [('abrí Google','https://www.google.com/'),('abrí YouTube','https://www.youtube.com/'),('abrí Google Maps','https://www.google.com/maps/'),('abrí WhatsApp','https://web.whatsapp.com/'),('abrí Gmail','https://mail.google.com/'),('abrí Spotify','https://open.spotify.com/'),('abrí YouTube Music','https://music.youtube.com/'),('abrí Calendario','https://calendar.google.com/')]:
   print('VOICE_SHORTCUT', phrase, flush=True)
   cmd(phrase)
-  page.wait_for_selector('#pendingAction a',timeout=4000)
+  page.wait_for_selector('#mPending .m-confirm',timeout=4000)
   href=page.locator('#pendingAction a').get_attribute('href'); assert href.startswith(expected), f'{phrase} no abrió el destino esperado: {href}'
   assert page.locator('#mPending').is_visible(), f'{phrase} no apareció en la pantalla principal.'
   page.locator('#mPending .m-cancel').click(); page.wait_for_timeout(100)
  cmd('busca Believer de Imagine Dragons en YouTube Music')
+ page.wait_for_selector('#mPending .m-confirm',timeout=4000)
  music_url=page.locator('#pendingAction a').get_attribute('href')
  assert music_url.startswith('https://music.youtube.com/search?q='), f'No preparó YouTube Music: {music_url}'
  assert 'Believer' in music_url and 'Imagine' in music_url
@@ -283,6 +284,7 @@ with sync_playwright() as p:
  cmd('volvé a la canción anterior en YouTube Music'); page.wait_for_timeout(120)
  assert page.evaluate("window.__nativeCalls.mediaActions.length") == 3
  cmd('busca Blinding Lights en Spotify')
+ page.wait_for_selector('#mPending .m-confirm',timeout=4000)
  spotify_url=page.locator('#pendingAction a').get_attribute('href')
  assert spotify_url.startswith('https://open.spotify.com/search/'), f'No preparó Spotify: {spotify_url}'
  assert 'Blinding' in spotify_url
