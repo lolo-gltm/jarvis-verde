@@ -103,6 +103,7 @@ console.log('✓ interfaz única: voz, agente, rutinas y proyectos conectados a 
 console.log('✓ ASTRA Red Reactor: arte empaquetado, widgets dinámicos y accesos conectados');
 
 assert.match(app, /youtubeMusic/);
+assert.match(core, /music\.youtube\.com/);
 assert.match(app, /mediaPlaybackStatus/);
 assert.match(agent, /runDirectAction/);
 assert.match(actioncore, /Proveedor multimedia no permitido/);
