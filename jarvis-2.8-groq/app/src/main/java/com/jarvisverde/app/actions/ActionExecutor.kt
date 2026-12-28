@@ -15,6 +15,7 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import android.view.KeyEvent
 import com.jarvisverde.app.MainActivity
+import com.jarvisverde.app.media.MediaSessionAccess
 import com.jarvisverde.app.scheduling.ReminderScheduler
 import com.jarvisverde.app.scheduling.ReminderStore
 import org.json.JSONObject
@@ -90,8 +91,10 @@ class ActionExecutor(private val activity: MainActivity) {
             }
             "media" -> {
                 val command = text(args, "command", 12).lowercase()
+                val provider = text(args, "provider", 24).lowercase()
                 require(command in setOf("play", "pause", "toggle", "next", "previous")) { "Comando multimedia inválido." }
-                "Controlar la reproducción multimedia: $command."
+                require(provider.isEmpty() || provider == "youtube_music") { "Proveedor multimedia no permitido." }
+                "Controlar ${if (provider == "youtube_music") "YouTube Music" else "la reproducción multimedia activa"}: $command."
             }
             "navigate" -> {
                 val query = text(args, "query", 160)
@@ -253,7 +256,28 @@ ${value.take(320)}""".trimIndent()
     }
 
     private fun media(args: JSONObject): ActionResult {
-        val code = when (text(args, "command", 12).lowercase()) {
+        val command = text(args, "command", 12).lowercase()
+        val provider = text(args, "provider", 24).lowercase()
+        if (provider.isNotEmpty()) {
+            require(provider == "youtube_music") { "Proveedor multimedia no permitido." }
+            val controller = MediaSessionAccess.requireController(context, provider)
+            val currentState = controller.playbackState?.state
+            when (command) {
+                "play" -> controller.transportControls.play()
+                "pause" -> controller.transportControls.pause()
+                "toggle" -> if (currentState == android.media.session.PlaybackState.STATE_PLAYING) {
+                    controller.transportControls.pause()
+                } else {
+                    controller.transportControls.play()
+                }
+                "next" -> controller.transportControls.skipToNext()
+                "previous" -> controller.transportControls.skipToPrevious()
+                else -> throw IllegalArgumentException("Comando multimedia inválido.")
+            }
+            // MediaSession callbacks are asynchronous; never claim the track changed before Android reports it.
+            return ActionResult("Envié el comando a la sesión de YouTube Music.", false)
+        }
+        val code = when (command) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
             "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
             "toggle" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
