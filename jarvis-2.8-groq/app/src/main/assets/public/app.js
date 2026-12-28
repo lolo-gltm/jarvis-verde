@@ -387,30 +387,30 @@
     maps:q=>setPendingAction('Abrir Google Maps',`https://www.google.com/maps/search/${encodeURIComponent(q||'')}`,'Se abrirá Google Maps.'),
     whatsapp:()=>setPendingAction('Abrir WhatsApp','https://web.whatsapp.com/','Se abrirá WhatsApp Web o la aplicación si Android reconoce el enlace.'),
     gmail:()=>setPendingAction('Abrir Gmail','https://mail.google.com/','Se abrirá Gmail.'),
-    spotify:()=>setPendingAction('Abrir Spotify','https://open.spotify.com/','Se abrirá Spotify Web o la aplicación si está instalada.'),
+    spotify:q=>setPendingAction(q?'Buscar en Spotify':'Abrir Spotify',q?'https://open.spotify.com/search/'+encodeURIComponent(q):'https://open.spotify.com/','Se abrirá Spotify. Para iniciar una canción, elegí un resultado.'),
     youtubeMusic:q=>setPendingAction(q?'Buscar en YouTube Music':'Abrir YouTube Music',q?'https://music.youtube.com/search?q='+encodeURIComponent(q):'https://music.youtube.com/','Se abrirá YouTube Music. Para empezar una canción, elegí un resultado.'),
     calendar:()=>setPendingAction('Abrir Google Calendar','https://calendar.google.com/calendar/u/0/r','Se abrirá tu calendario.'),
     call:number=>{const digits=CORE.sanitizePhone(number);if(!digits){addMessage('assistant','Decime un número de teléfono válido, incluyendo el código de país.');return;}setPendingAction('Llamar a este número',`tel:${digits}`,'No se realizará la llamada hasta que confirmes y toques Abrir teléfono.');},
     sms:(number,body)=>{const digits=CORE.sanitizePhone(number);if(!digits){addMessage('assistant','Necesito un número válido con código de país para preparar el mensaje.');return;}setPendingAction('Preparar mensaje de texto',`sms:${digits}?body=${encodeURIComponent(String(body||''))}`,'Se abrirá la aplicación de mensajes con el texto preparado. No se enviará automáticamente.');}
   };
   function normalize(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
-  function runYoutubeMusicAction(command, label) {
+  function runMusicProviderAction(provider, player, command, label) {
     const agent=window.JarvisAgent;
     if(!agent||typeof agent.runDirectAction!=='function'){
       addMessage('assistant','El control multimedia necesita la versión Android actualizada de JARVIS.');
       return;
     }
-    agent.runDirectAction('media',{command:command,provider:'youtube_music'},label).catch(()=>{
-      addMessage('assistant','No pude enviar el control a YouTube Music.');
+    agent.runDirectAction('media',{command:command,provider:provider},label).catch(()=>{
+      addMessage('assistant','No pude enviar el control a '+player+'.');
     });
   }
-  function readYoutubeMusicStatus() {
+  function readMusicProviderStatus(provider, player) {
     if(!window.JarvisNative||typeof window.JarvisNative.mediaPlaybackStatus!=='function'){
       addMessage('assistant','La lectura de la canción actual requiere la app Android de JARVIS.');
       return;
     }
     let info;
-    try{info=JSON.parse(window.JarvisNative.mediaPlaybackStatus('youtube_music'));}catch{
+    try{info=JSON.parse(window.JarvisNative.mediaPlaybackStatus(provider));}catch{
       addMessage('assistant','No pude consultar la sesión multimedia de Android.');return;
     }
     if(info.needsAccess){
@@ -418,11 +418,23 @@
       return;
     }
     if(!info.available){
-      addMessage('assistant','No encuentro una reproducción activa de YouTube Music. Abrí YouTube Music y empezá una canción.');
+      addMessage('assistant','No encuentro una reproducción activa de '+player+'. Abrí esa app y empezá una canción.');
       return;
     }
     const track=[info.title,info.artist].filter(Boolean).join(' — ');
-    addMessage('assistant',track?'En YouTube Music está '+track+'. Estado: '+(info.state||'desconocido')+'.':'YouTube Music tiene una sesión activa, pero Android no informó el título ni el artista.');
+    addMessage('assistant',track?'En '+player+' está '+track+'. Estado: '+(info.state||'desconocido')+'.':player+' tiene una sesión activa, pero Android no informó el título ni el artista.');
+  }
+  function runYoutubeMusicAction(command, label) {
+    runMusicProviderAction('youtube_music','YouTube Music',command,label);
+  }
+  function runSpotifyAction(command, label) {
+    runMusicProviderAction('spotify','Spotify',command,label);
+  }
+  function readYoutubeMusicStatus() {
+    readMusicProviderStatus('youtube_music','YouTube Music');
+  }
+  function readSpotifyStatus() {
+    readMusicProviderStatus('spotify','Spotify');
   }
   function parseLocal(text){
     const raw=text.trim(),n=normalize(raw);let m;
@@ -431,8 +443,9 @@
       addMessage('assistant','Abrí los ajustes de acceso a notificaciones. Activá JARVIS y después volvé a la app.');
       return true;
     }
-    if(/^(?:que (?:cancion )?(?:esta )?(?:sonando|suena)|cual es la cancion|que reproduce)(?: en youtube music)?\??$/.test(n)){
-      readYoutubeMusicStatus();return true;
+    if(/^(?:que (?:cancion )?(?:esta )?(?:sonando|suena)|cual es la cancion|que reproduce)(?: en youtube music| en spotify)?\??$/.test(n)){
+      if(n.includes('spotify'))readSpotifyStatus();else readYoutubeMusicStatus();
+      return true;
     }
     let ytmSearch=n.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en youtube music$/)
       || n.match(/^(?:busca|buscame|buscar) en youtube music (.+)$/);
@@ -450,6 +463,20 @@
       if(/\b(siguiente|proxima|proximo|next)\b/.test(n)){runYoutubeMusicAction('next','Voy a pasar a la siguiente canción de YouTube Music. Android te pedirá confirmación.');return true;}
       if(/\b(anterior|previa|previous)\b/.test(n)){runYoutubeMusicAction('previous','Voy a volver a la canción anterior de YouTube Music. Android te pedirá confirmación.');return true;}
       if(/\b(reanuda|reanudar|continua|continuar|reproduci|reproducir|play)\b/.test(n)){runYoutubeMusicAction('play','Voy a reanudar YouTube Music. Android te pedirá confirmación.');return true;}
+    }
+    let spotifySearch=n.match(/^(?:busca|buscame|buscar|pone|pon|poneme|reproduce|reproduci|reproducime|reproducir|quiero escuchar) (.+?) en spotify$/)
+      || n.match(/^(?:busca|buscame|buscar) en spotify (.+)$/);
+    if(spotifySearch){
+      const q=(spotifySearch[1]||spotifySearch[2]||'').trim();
+      if(q){actionMap.spotify(q);addMessage('assistant','Preparé la búsqueda de “'+q+'” en Spotify. Abrí el resultado y elegí la canción.');}
+      else{actionMap.spotify('');addMessage('assistant','Puedo abrir Spotify.');}
+      return true;
+    }
+    if(n.includes('spotify')){
+      if(/\b(pausa|pausar|detene|detener|para|parar)\b/.test(n)){runSpotifyAction('pause','Voy a pausar Spotify. Android te pedirá confirmación.');return true;}
+      if(/\b(siguiente|proxima|proximo|next)\b/.test(n)){runSpotifyAction('next','Voy a pasar a la siguiente canción de Spotify. Android te pedirá confirmación.');return true;}
+      if(/\b(anterior|previa|previous)\b/.test(n)){runSpotifyAction('previous','Voy a volver a la canción anterior de Spotify. Android te pedirá confirmación.');return true;}
+      if(/\b(reanuda|reanudar|continua|continuar|reproduci|reproducir|play)\b/.test(n)){runSpotifyAction('play','Voy a reanudar Spotify. Android te pedirá confirmación.');return true;}
     }
     const memoryFact=CORE.parseMemorySaveCommand(raw);if(memoryFact){
       const fact=memoryFact;
@@ -514,7 +541,7 @@
     if(/^(?:abrir|abre|abri|abrí) gmail$/.test(n)){actionMap.gmail();addMessage('assistant','Puedo abrir Gmail. Confirmá con el botón Abrir.');return true;}
     if(/^(?:abrir|abre|abri|abrí) spotify$/.test(n)){actionMap.spotify();addMessage('assistant','Puedo abrir Spotify. Confirmá con el botón Abrir.');return true;}
     if(/^(?:abrir|abre|abri|abrí) calendario$/.test(n)){actionMap.calendar();addMessage('assistant','Puedo abrir tu calendario. Confirmá con el botón Abrir.');return true;}
-    if(n.includes('que podes hacer')||n.includes('ayuda')||n.includes('comandos')){addMessage('assistant','Puedo guardar, editar y recuperar recuerdos (“recordá que…”, “qué recordás sobre…”), crear y cancelar temporizadores, gestionar tareas (“agregá tarea…”, “mis tareas”, “completá la tarea 2”), hacer cálculos, repetir o silenciar respuestas, limpiar la conversación, tirar una moneda o un dado, escribir órdenes de texto y abrir el Panel profesional, decir la hora, buscar en Google o YouTube, abrir y controlar YouTube Music, abrir Maps, WhatsApp, Gmail, Spotify y Calendar, preparar llamadas o SMS con confirmación, copiar o compartir la última respuesta, y revisar el estado del sistema. También puedo escuchar “Hola JARVIS” mientras la app permanece visible, iniciar sesiones Pomodoro de 25 minutos con pausas de 5 o 15 minutos y preparar un resumen diario privado de tus tareas y temporizadores. En Tareas podés asignar prioridad y fecha límite.');return true;}
+    if(n.includes('que podes hacer')||n.includes('ayuda')||n.includes('comandos')){addMessage('assistant','Puedo guardar, editar y recuperar recuerdos (“recordá que…”, “qué recordás sobre…”), crear y cancelar temporizadores, gestionar tareas (“agregá tarea…”, “mis tareas”, “completá la tarea 2”), hacer cálculos, repetir o silenciar respuestas, limpiar la conversación, tirar una moneda o un dado, escribir órdenes de texto y abrir el Panel profesional, decir la hora, buscar en Google o YouTube, abrir y controlar YouTube Music y Spotify, abrir Maps, WhatsApp, Gmail, Spotify y Calendar, preparar llamadas o SMS con confirmación, copiar o compartir la última respuesta, y revisar el estado del sistema. También puedo escuchar “Hola JARVIS” mientras la app permanece visible, iniciar sesiones Pomodoro de 25 minutos con pausas de 5 o 15 minutos y preparar un resumen diario privado de tus tareas y temporizadores. En Tareas podés asignar prioridad y fecha límite.');return true;}
     if(n.includes('panel profesional')||n==='panel'||n.includes('centro de control')){addMessage('assistant','Abrí el Panel profesional. Ahí podés ver estado, usar herramientas rápidas, exportar o importar un respaldo y abrir ajustes.');goView('dashboard');return true;}
     if(n.includes('estado del sistema')||n.includes('diagnostico')||n.includes('como esta el sistema')){const summary=describeSystemStatus();addMessage('assistant',summary);goView('dashboard');return true;}
     if(n.includes('copia la ultima')||n.includes('copiar la ultima')||n.includes('copia la respuesta')||n.includes('copiar la respuesta')){copyLastAssistantMessage();return true;}
