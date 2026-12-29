@@ -1,4 +1,4 @@
-/* JARVIS Verde 2.9.7 — una sola interfaz principal, controlada por voz. */
+/* JARVIS Verde 2.9.8 — una sola interfaz principal, controlada por voz. */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
@@ -75,7 +75,7 @@
     var last=all[all.length-1];
     if(last&&last.error)html+='<button class="m-retry" id="mRetry" type="button">Reintentar respuesta</button>';
     $('mLog').innerHTML=html;
-    var chips=last&&!last.me&&!last.error?(WEATHER.test(last.text)?['Clima en otra ciudad','¿Qué hora es?']:['Contame más','Resumilo en pocas palabras','Otra idea']):[];
+    var chips=last&&!last.me&&!last.error?(WEATHER.test(last.text)?['Clima en otra ciudad','¿Qué hora es?']:['Contame más','Resumilo','Otra idea']):[];
     $('mChips').innerHTML=chips.map(function(c){return '<button type="button" class="m-chip">'+escapeText(c)+'</button>';}).join('');
     $('mLog').scrollTop=$('mLog').scrollHeight;
     var retry=$('mRetry');
@@ -196,17 +196,19 @@
   }
   window.JarvisWeather=weather;
   window.onJarvisNativeWeather=function(text){say(String(text));};
-  function closePanel(){var p=$('mPanel');if(p){p.hidden=true;p.textContent='';}}
+  function closePanel(){var p=$('mPanel');if(p){p.hidden=true;p.textContent='';$('mSet').setAttribute('aria-expanded','false');}}
   function openPanel(kind,items){
     var p=$('mPanel');
     if(!p.hidden&&p.getAttribute('data-kind')===kind){closePanel();return;}
     p.textContent='';p.setAttribute('data-kind',kind);
     items.forEach(function(item){
       var b=document.createElement('button');b.type='button';b.textContent=item[0];
+      if(/^Borrar/.test(item[0]))b.className='danger';
       b.addEventListener('click',function(){closePanel();item[1]();});
       p.appendChild(b);
     });
     p.hidden=false;
+    if(kind==='set')$('mSet').setAttribute('aria-expanded','true');
   }
   function legacy(id){return function(){var el=$(id);if(el)el.click();};}
   function askKey(){
@@ -283,12 +285,12 @@
         var wobble=1+energy*.06*Math.sin(time/190+point[3]*12);
         var px=w/2+x*radius*wobble, py=w/2+y*radius*wobble;
         ctx.globalAlpha=.2+.8*depth;
-        ctx.fillStyle=classes.contains('listening')?'#a0d7bb':classes.contains('thinking')?'#4ba987':classes.contains('speaking')?'#66b894':'#269879';
+        ctx.fillStyle=classes.contains('listening')?'#b8fff0':classes.contains('thinking')?'#6ff5d5':classes.contains('speaking')?'#8affe0':'#2ee6b8';
         ctx.beginPath();ctx.arc(px,py,(.8+depth*2)*(w/480)*1.2,0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
       if(energy>.04){
-        ctx.strokeStyle='#66b894';ctx.lineWidth=1.6;
+        ctx.strokeStyle='#2ee6b8';ctx.lineWidth=1.6;
         for(var ring=0;ring<3;ring++){
           var progress=(time/1700+ring/3)%1;
           ctx.globalAlpha=(1-progress)*.34*energy;

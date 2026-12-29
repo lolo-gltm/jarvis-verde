@@ -67,7 +67,7 @@ with sync_playwright() as p:
  page.set_content(html,wait_until='load'); page.wait_for_timeout(2100)
  captured_screens=[]
  def capture_screen(name):
-  filename=f'JARVIS_VERDE_2_9_7_{name}.png'
+  filename=f'JARVIS_VERDE_2_9_8_{name}.png'
   page.wait_for_timeout(80)
   page.screenshot(path=str(ARTIFACTS/filename))
   captured_screens.append(filename)
@@ -90,7 +90,7 @@ with sync_playwright() as p:
  page.locator('#wakePhraseInput').fill('Jarvis'); page.locator('#setupNext').click(); page.locator('#setupNext').click()
  assert not page.locator('#setupOverlay').is_visible()
  assert 'Lolo' in page.locator('#helloTitle').evaluate('(el)=>el.textContent')
- page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_7_BROWSER_PREVIEW.png'),full_page=True)
+ page.screenshot(path=str(ARTIFACTS/'JARVIS_VERDE_2_9_8_BROWSER_PREVIEW.png'),full_page=True)
  capture_screen('INICIO_PRINCIPAL')
  # Una sola pantalla: historial, ajustes, escribir, micrófono y agregar.
  assert page.locator('#minHome').is_visible()

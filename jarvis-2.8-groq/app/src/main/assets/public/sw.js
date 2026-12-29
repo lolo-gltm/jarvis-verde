@@ -1,5 +1,5 @@
-/* JARVIS Verde 2.9.7 — caché versionada y compatible con subrutas. */
-const CACHE = 'jarvis-shell-v37-2-9-7-groq';
+/* JARVIS Verde 2.9.8 — caché versionada y compatible con subrutas. */
+const CACHE = 'jarvis-shell-v38-2-9-8-groq';
 const BASE = new URL('./', self.location.href);
 const SHELL = ['index.html', 'core.js', 'actioncore.js', 'app.js', 'agent.js', 'projects.js', 'library.js', 'ui-effects.js', 'pro.css', 'pro.js', 'min.css', 'min.js', 'manifest.webmanifest', 'icons/jarvis-192.png', 'icons/jarvis-512.png'].map(path => new URL(path, BASE).toString());
 const INDEX_URL = new URL('index.html', BASE).toString();
